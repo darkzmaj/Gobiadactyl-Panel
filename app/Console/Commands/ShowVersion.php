@@ -24,6 +24,7 @@
 namespace Pterodactyl\Console\Commands;
 
 use Illuminate\Console\Command;
+use Version;
 
 class ShowVersion extends Command
 {
@@ -58,6 +59,6 @@ class ShowVersion extends Command
      */
     public function handle()
     {
-        $this->info('You are running Pterodactyl Panel ' . config('app.version'));
+        $this->info('You are running Pterodactyl Panel v' . Version::getCurrentPanel() . ' (' . ((Version::isLatestPanel()) ? 'Up to Date' : 'Latest: ' . Version::getDaemon()) . ')');
     }
 }
