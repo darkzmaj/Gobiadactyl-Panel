@@ -43,7 +43,8 @@
                     <div class="form-group">
                         <label class="control-label">@lang('server.users.new.email')</label>
                         <div>
-                            <input type="email" class="form-control" name="new_password_confirmation" />
+                            {!! csrf_field() !!}
+                            <input type="email" class="form-control" name="email" />
                             <p class="text-muted small">@lang('server.users.new.email_help')</p>
                         </div>
                     </div>
