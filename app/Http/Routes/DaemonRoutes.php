@@ -30,7 +30,7 @@ class DaemonRoutes
 {
     public function map(Router $router)
     {
-        $router->group(['prefix' => 'daemon'], function () use ($router) {
+        $router->group(['prefix' => 'daemon', 'middleware' => 'daemon'], function () use ($router) {
             $router->get('services', [
                 'as' => 'daemon.services',
                 'uses' => 'Daemon\ServiceController@list',
