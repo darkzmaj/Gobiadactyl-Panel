@@ -24,11 +24,9 @@
 
 namespace Pterodactyl\Providers;
 
-use Pterodactyl\Models\User;
-use Pterodactyl\Models\Server;
+use Pterodactyl\Models;
+use Pterodactyl\Observers;
 use Illuminate\Support\ServiceProvider;
-use Pterodactyl\Observers\UserObserver;
-use Pterodactyl\Observers\ServerObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,8 +37,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        User::observe(UserObserver::class);
-        Server::observe(ServerObserver::class);
+        Models\User::observe(Observers\UserObserver::class);
+        Models\Server::observe(Observers\ServerObserver::class);
+        Models\Subuser::observe(Observers\SubuserObserver::class);
     }
 
     /**

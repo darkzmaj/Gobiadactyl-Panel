@@ -26,6 +26,7 @@ namespace Pterodactyl\Observers;
 
 use Pterodactyl\Events;
 use Pterodactyl\Models\User;
+use Pterodactyl\Notifications\AccountCreated;
 
 class UserObserver
 {
