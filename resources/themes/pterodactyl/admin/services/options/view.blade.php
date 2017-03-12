@@ -39,7 +39,7 @@
         <div class="nav-tabs-custom nav-tabs-floating">
             <ul class="nav nav-tabs">
                 <li class="active"><a href="{{ route('admin.services.option.view', $option->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.services.option.view.variables', $option->id) }}">Variables</a></li>
+                <li><a href="{{ route('admin.services.option.variables', $option->id) }}">Variables</a></li>
             </ul>
         </div>
     </div>
@@ -131,12 +131,16 @@
                                 <label for="pConfigStartup" class="form-label">Start Configuration</label>
                                 <textarea data-action="handle-tabs" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ ! is_null($option->config_startup) ? json_encode(json_decode($option->config_startup), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
                                 <p class="text-muted small">This should be a JSON representation of what values the daemon should be looking for when booting a server to determine completion.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="box-footer">
                     {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-primary btn-sm pull-right">Edit Service</button>
+                    <button id="deleteButton" type="submit" name="action" value="delete" class="btn btn-danger btn-sm muted muted-hover">
+                        <i class="fa fa-trash-o"></i>
+                    </button>
+                    <button type="submit" name="action" value="edit" class="btn btn-primary btn-sm pull-right">Edit Service</button>
                 </div>
             </div>
         </div>
@@ -147,6 +151,12 @@
 @section('footer-scripts')
     @parent
     <script>
+    $('#pConfigFrom').select2();
+    $('#deleteButton').on('mouseenter', function (event) {
+        $(this).find('i').html(' Delete Option');
+    }).on('mouseleave', function (event) {
+        $(this).find('i').html('');
+    });
     $('textarea[data-action="handle-tabs"]').on('keydown', function(event) {
         if (event.keyCode === 9) {
             event.preventDefault();
