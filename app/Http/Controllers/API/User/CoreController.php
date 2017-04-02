@@ -24,13 +24,17 @@
 
 namespace Pterodactyl\Http\Controllers\API\User;
 
+use Fractal;
 use Illuminate\Http\Request;
 use Pterodactyl\Http\Controllers\Controller;
+use Pterodactyl\Transformers\User\ServerTransformer;
 
 class CoreController extends Controller
 {
     public function index(Request $request)
     {
-        dd($request->user());
+        $servers = $request->user()->access('service', 'node', 'allocation', 'option')->get();
+
+        return Fractal::collection($servers)->transformWith(new ServerTransformer)->toArray();
     }
 }
