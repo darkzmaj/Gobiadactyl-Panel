@@ -43,6 +43,15 @@ class APIKey extends Model
     protected $hidden = ['secret'];
 
     /**
+     * Cast values to correct type.
+     *
+     * @var array
+     */
+    protected $casts = [
+        'allowed_ips' => 'json',
+    ];
+
+    /**
      * Fields that are not mass assignable.
      *
      * @var array
