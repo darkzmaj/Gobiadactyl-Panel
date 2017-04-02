@@ -55,6 +55,7 @@ class AllocationTransformer extends TransformerAbstract
     public function transform(Allocation $allocation)
     {
         return [
+            'id' => $allocation->id,
             'ip' => $allocation->alias,
             'port' => $allocation->port,
             'default' => ($allocation->id === $this->server->allocation_id),
