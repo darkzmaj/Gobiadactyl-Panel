@@ -32,7 +32,10 @@ Route::get('/', 'CoreController@index')->name('api.user');
 | Endpoint: /api/user/server/{server}
 |
 */
-Route::group(['prefix' => '/server/{server}'], function () {
+Route::group([
+    'prefix' => '/server/{server}',
+    'middleware' => 'server',
+], function () {
     Route::get('/', 'ServerController@index')->name('api.user.server');
 
     Route::post('/power', 'ServerController@power')->name('api.user.server.power');
