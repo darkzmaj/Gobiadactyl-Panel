@@ -26,7 +26,7 @@ namespace Pterodactyl\Exceptions;
 
 use Log;
 
-class DisplayException extends \Exception
+class DisplayException extends PterodactylException
 {
     /**
      * Exception constructor.
