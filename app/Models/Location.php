@@ -25,9 +25,12 @@
 namespace Pterodactyl\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Watson\Validating\ValidatingTrait;
 
 class Location extends Model
 {
+    use ValidatingTrait;
+
     /**
      * The table associated with the model.
      *
@@ -41,6 +44,16 @@ class Location extends Model
      * @var array
      */
     protected $guarded = ['id', 'created_at', 'updated_at'];
+
+    /**
+     * Validation rules to apply when attempting to save a model to the DB.
+     *
+     * @var array
+     */
+    protected $rules = [
+        'short' => 'required|string|between:1,60|unique:locations,short',
+        'long' => 'required|string|between:1,255',
+    ];
 
     /**
      * Gets the nodes in a specificed location.
