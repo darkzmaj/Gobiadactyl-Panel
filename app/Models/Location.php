@@ -46,7 +46,7 @@ class Location extends Model
     protected $guarded = ['id', 'created_at', 'updated_at'];
 
     /**
-     * Validation rules to apply when attempting to save a model to the DB.
+     * Validation rules to apply to this model.
      *
      * @var array
      */
