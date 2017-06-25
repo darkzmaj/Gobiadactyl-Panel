@@ -24,7 +24,6 @@
 
 namespace Pterodactyl\Http\Requests\Admin;
 
-use Pterodactyl\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 abstract class AdminFormRequest extends FormRequest
@@ -37,7 +36,7 @@ abstract class AdminFormRequest extends FormRequest
      */
     public function authorize()
     {
-        if (! $this->user() instanceof User) {
+        if (is_null($this->user())) {
             return false;
         }
 
