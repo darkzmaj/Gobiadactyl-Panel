@@ -35,6 +35,10 @@ class LocationRequest extends AdminFormRequest
      */
     public function rules()
     {
-        return app()->make(Location::class)->getRules();
+        if ($this->method() === 'PATCH') {
+            return Location::getUpdateRulesForId($this->location->id);
+        }
+
+        return Location::getCreateRules();
     }
 }
