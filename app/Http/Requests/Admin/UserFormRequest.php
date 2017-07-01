@@ -40,7 +40,7 @@ class UserFormRequest extends AdminFormRequest
         return User::getCreateRules();
     }
 
-    public function normalize()
+    public function normalize($only = [])
     {
         if ($this->method === 'PATCH') {
             return array_merge(
