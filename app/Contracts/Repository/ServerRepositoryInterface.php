@@ -35,4 +35,21 @@ interface ServerRepositoryInterface extends RepositoryInterface, SearchableInter
      * @return mixed
      */
     public function getAllServers($paginate);
+
+    /**
+     * Return a server model and all variables associated with the server.
+     *
+     * @param  int $id
+     * @return mixed
+     */
+    public function findWithVariables($id);
+
+    /**
+     * Return all of the server variables possible and default to the variable
+     * default if there is no value defined for the specific server requested.
+     *
+     * @param  int $id
+     * @return array
+     */
+    public function getVariablesWithValues($id);
 }
