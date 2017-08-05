@@ -74,15 +74,15 @@ class DeletionService
      */
     public function handle($user)
     {
-        if (! $user instanceof User) {
-            $user = $this->repository->find($user);
+        if ($user instanceof User) {
+            $user = $user->id;
         }
 
-        $servers = $this->serverRepository->findWhere([['owner_id', '=', $user->id]]);
+        $servers = $this->serverRepository->findWhere([['owner_id', '=', $user]]);
         if (count($servers) > 0) {
             throw new DisplayException($this->translator->trans('admin/user.exceptions.user_has_servers'));
         }
 
-        return $this->repository->delete($user->id);
+        return $this->repository->delete($user);
     }
 }
