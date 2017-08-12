@@ -25,6 +25,10 @@
 namespace Pterodactyl\Services\Services\Variables;
 
 use Pterodactyl\Contracts\Repository\ServiceOptionRepositoryInterface;
+use Pterodactyl\Contracts\Repository\ServiceVariableRepositoryInterface;
+use Pterodactyl\Exceptions\Services\ServiceVariable\ReservedVariableNameException;
+use Pterodactyl\Models\ServiceOption;
+use Pterodactyl\Models\ServiceVariable;
 
 class VariableCreationService
 {
@@ -33,20 +37,45 @@ class VariableCreationService
      */
     protected $serviceOptionRepository;
 
-    public function __construct(ServiceOptionRepositoryInterface $serviceOptionRepository)
-    {
+    /**
+     * @var \Pterodactyl\Contracts\Repository\ServiceVariableRepositoryInterface
+     */
+    protected $serviceVariableRepository;
+
+    public function __construct(
+        ServiceOptionRepositoryInterface $serviceOptionRepository,
+        ServiceVariableRepositoryInterface $serviceVariableRepository
+    ) {
         $this->serviceOptionRepository = $serviceOptionRepository;
+        $this->serviceVariableRepository = $serviceVariableRepository;
     }
 
     /**
      * Create a new variable for a given service option.
      *
-     * @param  int $optionId
+     * @param  int   $option
      * @param  array $data
      * @return \Pterodactyl\Models\ServiceVariable
+     *
+     * @throws \Pterodactyl\Exceptions\Model\DataValidationException
+     * @throws \Pterodactyl\Exceptions\Services\ServiceVariable\ReservedVariableNameException
      */
-    public function handle($optionId, array $data)
+    public function handle($option, array $data)
     {
-        $option = $this->serviceOptionRepository->find($optionId);
+        if ($option instanceof ServiceOption) {
+            $option = $option->id;
+        }
+
+        if (in_array(strtoupper(array_get($data, 'env_variable')), explode(',', ServiceVariable::RESERVED_ENV_NAMES))) {
+            throw new ReservedVariableNameException(sprintf('Cannot use the protected name %s for this environment variable.'));
+        }
+
+        $options = array_get($data, 'options', []);
+
+        return $this->serviceVariableRepository->create(array_merge([
+            'option_id' => $option,
+            'user_viewable' => in_array('user_viewable', $options),
+            'user_editable' => in_array('user_editable', $options),
+        ], $data));
     }
 }

@@ -36,4 +36,31 @@ class ServiceOptionRepository extends EloquentRepository implements ServiceOptio
     {
         return ServiceOption::class;
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getWithVariables($id)
+    {
+        return $this->getBuilder()->with('variables')->find($id, $this->getColumns());
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getWithCopyFrom($id)
+    {
+        return $this->getBuilder()->with('copyFrom')->find($id, $this->getColumns());
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isCopiableScript($copyFromId, $service)
+    {
+        return $this->getBuilder()->whereNull('copy_script_from')
+            ->where('id', '=', $copyFromId)
+            ->where('service_id', '=', $service)
+            ->exists();
+    }
 }
