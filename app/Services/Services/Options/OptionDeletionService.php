@@ -26,7 +26,7 @@ namespace Pterodactyl\Services\Services\Options;
 
 use Pterodactyl\Contracts\Repository\ServerRepositoryInterface;
 use Pterodactyl\Contracts\Repository\ServiceOptionRepositoryInterface;
-use Pterodactyl\Exceptions\Services\ServiceOption\HasActiveServersException;
+use Pterodactyl\Exceptions\Services\HasActiveServersException;
 
 class OptionDeletionService
 {
@@ -60,7 +60,7 @@ class OptionDeletionService
      * @param  int $option
      * @return int
      *
-     * @throws \Pterodactyl\Exceptions\Services\ServiceOption\HasActiveServersException
+     * @throws \Pterodactyl\Exceptions\Services\HasActiveServersException
      */
     public function handle($option)
     {
