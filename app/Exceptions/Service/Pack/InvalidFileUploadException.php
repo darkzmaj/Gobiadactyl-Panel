@@ -24,7 +24,9 @@
 
 namespace Pterodactyl\Exceptions\Service\Pack;
 
-class InvalidFileUploadException extends \Exception
+use Pterodactyl\Exceptions\DisplayException;
+
+class InvalidFileUploadException extends DisplayException
 {
     //
 }
