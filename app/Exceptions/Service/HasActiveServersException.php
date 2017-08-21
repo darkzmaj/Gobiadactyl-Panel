@@ -24,7 +24,9 @@
 
 namespace Pterodactyl\Exceptions\Service;
 
-class HasActiveServersException extends \Exception
+use Pterodactyl\Exceptions\DisplayException;
+
+class HasActiveServersException extends DisplayException
 {
     //
 }
