@@ -32,6 +32,16 @@ if (! function_exists('human_readable')) {
      */
     function human_readable($path, $precision = 2)
     {
+        if (is_numeric($path)) {
+            $i = 0;
+            while (($path / 1024) > 0.9) {
+                $path = $path / 1024;
+                ++$i;
+            }
+
+            return round($path, $precision) . ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'][$i];
+        }
+
         return app('file')->humanReadableSize($path, $precision);
     }
 }

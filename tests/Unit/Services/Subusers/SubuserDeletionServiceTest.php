@@ -97,7 +97,7 @@ class SubuserDeletionServiceTest extends TestCase
         $subuser = factory(Subuser::class)->make();
         $subuser->server = factory(Server::class)->make();
 
-        $this->repository->shouldReceive('getWithServerAndPermissions')->with($subuser->id)->once()->andReturn($subuser);
+        $this->repository->shouldReceive('getWithServer')->with($subuser->id)->once()->andReturn($subuser);
         $this->connection->shouldReceive('beginTransaction')->withNoArgs()->once()->andReturnNull();
         $this->repository->shouldReceive('delete')->with($subuser->id)->once()->andReturn(1);
 
@@ -119,7 +119,7 @@ class SubuserDeletionServiceTest extends TestCase
         $subuser = factory(Subuser::class)->make();
         $subuser->server = factory(Server::class)->make();
 
-        $this->repository->shouldReceive('getWithServerAndPermissions')->with($subuser->id)->once()->andReturn($subuser);
+        $this->repository->shouldReceive('getWithServer')->with($subuser->id)->once()->andReturn($subuser);
         $this->connection->shouldReceive('beginTransaction')->withNoArgs()->once()->andReturnNull();
         $this->repository->shouldReceive('delete')->with($subuser->id)->once()->andReturn(1);
 

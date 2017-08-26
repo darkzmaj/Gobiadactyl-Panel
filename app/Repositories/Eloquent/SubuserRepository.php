@@ -42,6 +42,21 @@ class SubuserRepository extends EloquentRepository implements SubuserRepositoryI
     /**
      * {@inheritdoc}
      */
+    public function getWithServer($id)
+    {
+        Assert::numeric($id, 'First argument passed to getWithServer must be numeric, received %s.');
+
+        $instance = $this->getBuilder()->with('server')->find($id, $this->getColumns());
+        if (! $instance) {
+            throw new RecordNotFoundException;
+        }
+
+        return $instance;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function getWithServerAndPermissions($id)
     {
         Assert::numeric($id, 'First argument passed to getWithServerAndPermissions must be numeric, received %s.');
