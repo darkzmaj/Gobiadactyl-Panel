@@ -26,7 +26,6 @@ namespace Pterodactyl\Repositories\Eloquent;
 
 use Webmozart\Assert\Assert;
 use Pterodactyl\Models\DatabaseHost;
-use Pterodactyl\Exceptions\DisplayException;
 use Pterodactyl\Exceptions\Repository\RecordNotFoundException;
 use Pterodactyl\Contracts\Repository\DatabaseHostRepositoryInterface;
 
@@ -48,6 +47,9 @@ class DatabaseHostRepository extends EloquentRepository implements DatabaseHostR
         return $this->getBuilder()->withCount('databases')->with('node')->get();
     }
 
+    /**
+     * {@inheritdoc}
+     */
     public function getWithServers($id)
     {
         Assert::numeric($id, 'First argument passed to getWithServers must be numeric, recieved %s.');
@@ -58,24 +60,5 @@ class DatabaseHostRepository extends EloquentRepository implements DatabaseHostR
         }
 
         return $instance;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function deleteIfNoDatabases($id)
-    {
-        Assert::numeric($id, 'First argument passed to deleteIfNoDatabases must be numeric, recieved %s.');
-
-        $instance = $this->getBuilder()->withCount('databases')->find($id);
-        if (! $instance) {
-            throw new RecordNotFoundException();
-        }
-
-        if ($instance->databases_count > 0) {
-            throw new DisplayException('Cannot delete a database host that has active databases attached to it.');
-        }
-
-        return $instance->delete();
     }
 }
