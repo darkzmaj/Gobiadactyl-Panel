@@ -24,8 +24,8 @@
 
 namespace Pterodactyl\Exceptions\Service\Server;
 
-use Exception;
+use Pterodactyl\Exceptions\PterodactylException;
 
-class RequiredVariableMissingException extends Exception
+class RequiredVariableMissingException extends PterodactylException
 {
 }
