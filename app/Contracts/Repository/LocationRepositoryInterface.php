@@ -29,17 +29,6 @@ use Pterodactyl\Contracts\Repository\Attributes\SearchableInterface;
 interface LocationRepositoryInterface extends RepositoryInterface, SearchableInterface
 {
     /**
-     * Delete a location only if there are no nodes attached to it.
-     *
-     * @param  $id
-     * @return bool|mixed|null
-     *
-     * @throws \Pterodactyl\Exceptions\DisplayException
-     * @throws \Pterodactyl\Exceptions\Repository\RecordNotFoundException
-     */
-    public function deleteIfNoNodes($id);
-
-    /**
      * Return locations with a count of nodes and servers attached to it.
      *
      * @return mixed
@@ -62,4 +51,14 @@ interface LocationRepositoryInterface extends RepositoryInterface, SearchableInt
      * @throws \Pterodactyl\Exceptions\Repository\RecordNotFoundException
      */
     public function getWithNodes($id);
+
+    /**
+     * Return a location and the count of nodes in that location.
+     *
+     * @param int $id
+     * @return mixed
+     *
+     * @throws \Pterodactyl\Exceptions\Repository\RecordNotFoundException
+     */
+    public function getWithNodeCount($id);
 }
