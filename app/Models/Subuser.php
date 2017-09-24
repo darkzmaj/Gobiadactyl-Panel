@@ -43,13 +43,6 @@ class Subuser extends Model implements CleansAttributes, ValidableContract
     protected $table = 'subusers';
 
     /**
-     * The attributes excluded from the model's JSON form.
-     *
-     * @var array
-     */
-    protected $hidden = ['daemonSecret'];
-
-    /**
      * Fields that are not mass assignable.
      *
      * @var array
@@ -72,7 +65,6 @@ class Subuser extends Model implements CleansAttributes, ValidableContract
     protected static $applicationRules = [
         'user_id' => 'required',
         'server_id' => 'required',
-        'daemonSecret' => 'required',
     ];
 
     /**
@@ -81,7 +73,6 @@ class Subuser extends Model implements CleansAttributes, ValidableContract
     protected static $dataIntegrityRules = [
         'user_id' => 'numeric|exists:users,id',
         'server_id' => 'numeric|exists:servers,id',
-        'daemonSecret' => 'string',
     ];
 
     /**
