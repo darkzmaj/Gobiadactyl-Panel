@@ -3,21 +3,9 @@
 namespace Pterodactyl\Http\Requests\API\Admin\Users;
 
 use Pterodactyl\Models\User;
-use Pterodactyl\Services\Acl\Api\AdminAcl;
-use Pterodactyl\Http\Requests\API\Admin\ApiAdminRequest;
 
-class GetUserRequest extends ApiAdminRequest
+class GetUserRequest extends GetUsersRequest
 {
-    /**
-     * @var string
-     */
-    protected $resource = AdminAcl::RESOURCE_USERS;
-
-    /**
-     * @var int
-     */
-    protected $permission = AdminAcl::READ;
-
     /**
      * Determine if the requested user exists on the Panel.
      *
@@ -27,6 +15,6 @@ class GetUserRequest extends ApiAdminRequest
     {
         $user = $this->route()->parameter('user');
 
-        return $user instanceof  User && $user->exists;
+        return $user instanceof User && $user->exists;
     }
 }
