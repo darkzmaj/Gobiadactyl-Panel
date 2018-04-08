@@ -13,19 +13,20 @@
             <div class="flex flex-wrap -mx-3 mb-6">
                 <div class="input-open">
                     <input class="input" id="grid-email" type="email" aria-labelledby="grid-email" ref="email" required
+                           v-bind:class="{ 'has-content': email.length > 0 }"
                            v-bind:readonly="showSpinner"
                            v-bind:value="email"
                            v-on:input="updateEmail($event)"
                     />
                     <label for="grid-email">{{ $t('strings.email') }}</label>
-                    <p class="text-grey-darker text-xs">{{ $t('auth.reset_help_text') }}</p>
+                    <p class="text-grey-darker text-xs">{{ $t('auth.forgot_password.label_help') }}</p>
                 </div>
             </div>
             <div>
                 <button class="btn btn-blue btn-jumbo" type="submit" v-bind:disabled="submitDisabled">
                     <span class="spinner white" v-bind:class="{ hidden: ! showSpinner }">&nbsp;</span>
                     <span v-bind:class="{ hidden: showSpinner }">
-                        {{ $t('auth.recover_account') }}
+                        {{ $t('auth.forgot_password.button') }}
                     </span>
                 </button>
             </div>
@@ -67,7 +68,7 @@
                 this.$data.showSpinner = true;
                 this.$data.errors = [];
 
-                window.axios.post(this.route('auth.forgot-password.send-link'), {
+                window.axios.post(this.route('auth.forgot-password'), {
                     email: this.$props.email,
                 })
                     .then(function (response) {
