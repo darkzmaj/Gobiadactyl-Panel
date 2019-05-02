@@ -17,4 +17,14 @@ class ListFilesRequest extends ClientApiRequest
     {
         return $this->user()->can('list-files', $this->getModel(Server::class));
     }
+
+    /**
+     * @return array
+     */
+    public function rules(): array
+    {
+        return [
+            'directory' => 'sometimes|nullable|string',
+        ];
+    }
 }
