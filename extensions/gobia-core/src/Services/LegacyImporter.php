@@ -193,7 +193,7 @@ class LegacyImporter
 
         foreach ($legacy->table('users')->whereNotNull('avatar_hash')->select(['id', 'uuid'])->orderBy('id')->cursor() as $row) {
             $user = User::query()->find($row->id);
-            if ($user === null || UserProfile::query()->whereKey($row->id)->whereNotNull('avatar_file')->exists()) {
+            if ($user === null || $user->avatar !== null) {
                 continue;
             }
             // 1.x derived the path from the user's uuid, never from anything the client sent.

@@ -53,19 +53,19 @@ class ProfileController
     public function updateAvatar(Request $request): JsonResponse
     {
         $request->validate(['avatar' => ['required', 'file', 'max:2048']]);
-        $profile = $this->avatars->store($request->user(), $request->file('avatar'));
+        $user = $this->avatars->store($request->user(), $request->file('avatar'));
         Activity::event('gobia:profile.avatar-changed')->log();
 
-        return new JsonResponse($this->payload($request->user(), $profile));
+        return new JsonResponse($this->payload($user, UserProfile::forUser($user)));
     }
 
     #[Endpoint('Remove the avatar', 'Removes the signed in user\'s avatar so the generated one is shown again.')]
     public function deleteAvatar(Request $request): JsonResponse
     {
-        $profile = $this->avatars->remove($request->user());
+        $user = $this->avatars->remove($request->user());
         Activity::event('gobia:profile.avatar-removed')->log();
 
-        return new JsonResponse($this->payload($request->user(), $profile));
+        return new JsonResponse($this->payload($user, UserProfile::forUser($user)));
     }
 
     #[Endpoint('Change username', 'Changes the signed in user\'s username after confirming their password.')]
@@ -105,6 +105,6 @@ class ProfileController
     /** @return array{theme: string, file_editor: string, avatar_url: string|null, username: string} */
     private function payload(User $user, UserProfile $profile): array
     {
-        return ['theme' => $profile->theme, 'file_editor' => $profile->file_editor, 'avatar_url' => AvatarService::url($profile), 'username' => $user->username];
+        return ['theme' => $profile->theme, 'file_editor' => $profile->file_editor, 'avatar_url' => AvatarService::url($user), 'username' => $user->username];
     }
 }

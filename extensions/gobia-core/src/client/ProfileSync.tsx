@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { useCurrentUser } from '@pterodactyl/sdk';
 import { useTheme } from '@pterodactyl/sdk/theme';
 import { parseScheme, publishFileEditor, SCHEME_REQUEST_EVENT } from './appearance';
 import { applyAvatar } from './branding';
@@ -15,7 +16,8 @@ export default function ProfileSync() {
     const { setScheme } = useTheme();
     const theme = data?.theme;
     const fileEditor = data?.file_editor;
-    const avatar = data?.avatar_url ?? null;
+    // One picture per user: the panel's own avatar, which Admin, Users and the account page change as well.
+    const avatar = useCurrentUser().avatar ?? null;
     const save = useMutation({
         mutationFn: saveAppearance,
         onSuccess: (profile) => queryClient.setQueryData(profileQueryKey, profile),
@@ -44,10 +46,8 @@ export default function ProfileSync() {
     }, [mutate]);
 
     useEffect(() => {
-        if (data) {
-            applyAvatar(avatar);
-        }
-    }, [data, avatar]);
+        applyAvatar(avatar);
+    }, [avatar]);
 
     return null;
 }

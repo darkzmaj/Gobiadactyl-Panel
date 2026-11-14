@@ -37,11 +37,11 @@ function fakeUpload(string $bytes, string $name = 'a.png'): UploadedFile
 
 const PROFILE_URL = '/api/client/extensions/gobia-core/profile';
 
-test('an uploaded PNG becomes a 256 pixel square served from the extension file store', function (): void {
+test('an uploaded PNG becomes a 256 pixel square stored as the panel user avatar', function (): void {
     $user = User::factory()->create();
     $response = $this->actingAs($user)->post(PROFILE_URL.'/avatar', ['avatar' => fakeUpload(makePng(400, 300), 'me.php')], ['Accept' => 'application/json'])->assertOk();
     $url = $response->json('avatar_url');
-    expect($url)->toStartWith('/extension-files/gobia-core/')->toEndWith('.png')->not->toContain('me');
+    expect($url)->toStartWith('/extension-files/user-avatars/')->toEndWith('.png')->not->toContain('me');
 
     $this->app['auth']->forgetGuards();
     $served = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
@@ -79,6 +79,32 @@ test('replacing an avatar deletes the old file and removing it restores the gene
     expect($second)->not->toBe($first);
     expect(Storage::disk('local')->allFiles())->toHaveCount(1);
     $this->deleteJson(PROFILE_URL.'/avatar')->assertOk()->assertJsonPath('avatar_url', null);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+test('one picture per user: an administrator change shows in the profile and a profile change shows to administrators', function (): void {
+    $user = User::factory()->create();
+    $admin = User::factory()->create(['root_admin' => true]);
+
+    // Administrator sets it in Admin, Users: the user's Gobia profile and account show exactly that picture.
+    $this->actingAs($admin)->post('/api/admin/users/'.$user->id.'/avatar', ['avatar' => fakeUpload(makePng(50, 50))], ['Accept' => 'application/json'])->assertOk();
+    $byAdmin = $user->fresh()->avatar_url;
+    expect($byAdmin)->not->toBeNull();
+    $this->app['auth']->forgetGuards();
+    // A fresh model, as every real request loads one.
+    $this->actingAs($user->fresh())->getJson(PROFILE_URL)->assertJsonPath('avatar_url', $byAdmin);
+    $this->getJson('/api/client/account')->assertJsonPath('attributes.avatar', $byAdmin);
+
+    // The user replaces it on their profile: administrators see the new picture under a new address (no stale cache).
+    $mine = $this->post(PROFILE_URL.'/avatar', ['avatar' => fakeUpload(makePng(60, 60))], ['Accept' => 'application/json'])->assertOk()->json('avatar_url');
+    expect($mine)->not->toBe($byAdmin);
+    $this->app['auth']->forgetGuards();
+    // Admin, Users reads the same field (UserResource avatar), so it shows the new picture.
+    expect($user->fresh()->avatar_url)->toBe($mine);
+
+    // Removed through the panel's own account API: gone from the Gobia profile too, and no file is left behind.
+    $this->actingAs($user->fresh())->deleteJson('/api/client/account/avatar')->assertNoContent();
+    $this->getJson(PROFILE_URL)->assertJsonPath('avatar_url', null);
     expect(Storage::disk('local')->allFiles())->toBe([]);
 });
 
@@ -134,4 +160,25 @@ test('the username change cannot be used to guess the password and is limited pe
 
     $this->putJson(PROFILE_URL.'/username', ['username' => 'fourth.name', 'password' => 'correct-horse-battery'])->assertUnprocessable();
     expect($user->fresh()->username)->toBe('third.name');
+});
+
+test('pictures uploaded through Gobia before 2.1.5 move to the panel avatar, and a newer panel avatar wins', function (): void {
+    $files = app(\Pterodactyl\Services\Extensions\ExtensionSettingFiles::class);
+    $store = fn (): string => $files->store('gobia-core', fakeUpload(makePng(20, 20), 'old.png'), ['image/png'], 512);
+    $mover = require base_path('extensions/gobia-core/database/migrations/2026_11_14_200000_move_gobia_avatars_to_user_avatars.php');
+
+    $legacy = User::factory()->create();
+    \GobiaCore\Models\UserProfile::forUser($legacy)->update(['avatar_file' => $old = $store()]);
+    $newer = User::factory()->create();
+    app(\Pterodactyl\Contracts\Users\ReplacesUserAvatars::class)->replace($newer, fakeUpload(makePng(30, 30)));
+    $kept = $newer->fresh()->avatar;
+    \GobiaCore\Models\UserProfile::forUser($newer)->update(['avatar_file' => $store()]);
+
+    $mover->up();
+    $mover->up();
+
+    expect($legacy->fresh()->avatar)->not->toBeNull();
+    expect($newer->fresh()->avatar)->toBe($kept);
+    expect(\GobiaCore\Models\UserProfile::query()->whereNotNull('avatar_file')->whereIn('user_id', [$legacy->id, $newer->id])->exists())->toBeFalse();
+    expect($files->read('gobia-core', $old))->toBeNull();
 });
