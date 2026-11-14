@@ -71,6 +71,8 @@ return [
         'database' => [
             'create' => 'Created new database :name',
             'rotate-password' => 'Password rotated for database :name',
+            'export' => 'Exported database :name',
+            'import' => 'Imported a dump into database :name',
             'delete' => 'Deleted database :name',
         ],
         'file' => [
@@ -222,6 +224,8 @@ return [
             'create' => 'Created the :name database',
             'delete' => 'Deleted the :name database',
             'rotate-password' => 'Rotated the password for the :name database',
+            'export' => 'Exported the :name database',
+            'import' => 'Imported a dump into the :name database',
         ],
         'tag' => [
             'create' => 'Created the :slug tag',

@@ -1,6 +1,7 @@
 import './styles.css';
 import { definePterodactylExtension } from '@pterodactyl/sdk';
 import OverviewPanel from './admin/OverviewPanel';
+import DatabaseBackupCard from './databases/DatabaseBackupCard';
 import ProfileSync from './ProfileSync';
 import { restoreFileEditor } from './appearance';
 import { applyLogo } from './branding';
@@ -19,6 +20,7 @@ export default definePterodactylExtension({
         window.dispatchEvent(new Event('gobia:branding'));
         slots.register('nav.items.after', ProfileSync);
         slots.register('panel.overview.before', OverviewPanel);
+        slots.register('server.databases.after', DatabaseBackupCard);
         screens.register('profile', () => import('./screens/ProfileScreen'));
         views.override('page.dashboard', { load: () => import('./dashboard/DashboardPage') });
         screens.register('access', () => import('./screens/AccessScreen'));
