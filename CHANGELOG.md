@@ -4,6 +4,15 @@ Gobiadactyl Panel releases. Versions follow [Semantic Versioning](https://semver
 listed in [Pterodactyl's changelog](https://github.com/pterodactyl/panel/blob/2.0-develop/CHANGELOG.md); each release below names
 the upstream commit it is based on.
 
+## 2.1.5 (2026-11-14)
+
+Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
+
+### Fixed
+* Profile pictures have one source: the panel's user avatar. A picture set in Account (Gobia profile or the account API) or
+  by an administrator in Admin, Users is the same picture everywhere, and every change gets a new address so no cached
+  copy is shown. Pictures uploaded through the Gobia profile before are moved over once; a newer panel avatar wins.
+
 ## 2.1.4 (2026-11-14)
 
 Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
