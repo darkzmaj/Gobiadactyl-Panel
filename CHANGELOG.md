@@ -12,6 +12,11 @@ Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
 * Admin, System, Support: what the panel is, who made it, the running version and its Pterodactyl base, and three buttons
   (Discord, the Gobiadactyl page and the documentation). Every text and link can be changed in Gobia Core, Support, the page
   can be hidden, and "Reset to default" restores the shipped texts.
+* Server, Databases, Backup and restore: export a database as a gzip-compressed SQL dump and import a .sql or .sql.gz
+  dump back into it, after an in-page confirmation. Export needs the "view password" database permission, import also
+  "update"; the import runs sandboxed as the database's own user, so it can only change that database. The panel needs
+  mariadb-dump/mariadb (or mysqldump/mysql); the Docker image ships them. Imports are capped at 512 MiB
+  (`GOBIA_DATABASE_IMPORT_MAX_MB`). See docs/gobia-database-backups.md.
 
 ### Changed
 * Friendlier rate limits for people using the panel: 720 API requests a minute per person (upstream 256) for the client

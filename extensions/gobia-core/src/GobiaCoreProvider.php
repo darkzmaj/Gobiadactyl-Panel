@@ -46,6 +46,7 @@ class GobiaCoreProvider extends ExtensionProvider
     public function register(): void
     {
         $this->mergeConfigFrom($this->extensionPath('config', 'gobia_updater.php'), 'gobia_updater');
+        $this->mergeConfigFrom($this->extensionPath('config', 'gobia_core.php'), 'gobia_core');
 
         $this->app->singleton(RunStore::class, fn (): RunStore => new RunStore((string) config('gobia_updater.state_path')));
         $this->app->singleton(ProcessRunner::class);
