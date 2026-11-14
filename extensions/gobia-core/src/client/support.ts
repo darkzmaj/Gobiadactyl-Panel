@@ -10,11 +10,12 @@ export const SUPPORT_DEFAULTS = {
         'Gobiadactyl Panel is a game server control panel built on Pterodactyl 2.0: instances, consoles, a file workspace with two servers side by side, templates, offsite backups and signed one click updates, with the Gobia look.',
     credits: 'Made by Maj Kovačič (DarkZmaj). A fork of Pterodactyl, which is open source under the MIT licence.',
     discordLabel: 'Discord',
-    discordUrl: 'https://gobia.cloud/discord',
+    // The owner's redirect to the current invite, so a new invite never needs a release.
+    discordUrl: 'https://darkzmaj.eu/discord',
     siteLabel: 'Gobiadactyl on darkzmaj.eu',
-    siteUrl: 'https://darkzmaj.eu',
+    siteUrl: 'https://darkzmaj.eu/projects/gobia-panel/',
     docsLabel: 'Documentation',
-    docsUrl: 'https://darkzmaj.eu',
+    docsUrl: 'https://darkzmaj.eu/docs/gobia-panel/overview/',
 } as const;
 
 /** The setting keys the page reads, in the order the reset clears them. */
