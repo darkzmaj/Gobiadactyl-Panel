@@ -123,6 +123,21 @@ class GobiaCoreProvider extends ExtensionProvider
                 ->help('Times in the panel (activity, schedules, backups, updates) are shown in this zone, and schedules run at its local time across daylight saving changes. Empty: every person sees their browser\'s own time zone and schedules use the server time zone.')
                 ->tab('Time')
                 ->field('select', array_map(fn (string $zone): array => ['value' => $zone, 'label' => str_replace('_', ' ', $zone)], DateTimeZone::listIdentifiers())),
+            ExtensionSettingDefinition::make('rate_limit_client', 'rate_limit_client', null, ['nullable', 'integer', 'min:60', 'max:100000'])
+                ->label('Requests per minute (people)')
+                ->help('How many API requests one person may make per minute while using the panel: pages, the file manager and live status all count. Empty uses the default (720). Sign-in, two-step verification, password resets and Access grants keep their own strict limits.')
+                ->tab('Limits')
+                ->field('number'),
+            ExtensionSettingDefinition::make('rate_limit_admin', 'rate_limit_admin', null, ['nullable', 'integer', 'min:60', 'max:100000'])
+                ->label('Requests per minute (administration)')
+                ->help('The same for the admin area. Empty uses the default (720).')
+                ->tab('Limits')
+                ->field('number'),
+            ExtensionSettingDefinition::make('rate_limit_websocket', 'rate_limit_websocket', null, ['nullable', 'integer', 'min:5', 'max:1000'])
+                ->label('Console connections per minute (per instance)')
+                ->help('How often an instance\'s console may fetch new connection credentials per minute: every open tab and every reconnect asks once. Empty uses the default (30).')
+                ->tab('Limits')
+                ->field('number'),
             ExtensionSettingDefinition::make(ResourceGuard::ENABLED, ResourceGuard::ENABLED, false, ['boolean'])
                 ->label('Resource protector')
                 ->help('Refuse to create or grow an instance when the memory or storage allocated across all nodes would eat into the reserve below.')
@@ -140,6 +155,13 @@ class GobiaCoreProvider extends ExtensionProvider
         $zone = rescue(fn () => $definition->get('timezone'), report: false);
         if (is_string($zone) && in_array($zone, DateTimeZone::listIdentifiers(), true)) {
             config(['app.display_timezone' => $zone]);
+        }
+        // Limits chosen in the panel replace the configured defaults; the core limiters read them per request.
+        foreach (['rate_limit_client' => 'client', 'rate_limit_admin' => 'admin', 'rate_limit_websocket' => 'websocket'] as $setting => $key) {
+            $limit = rescue(fn () => $definition->get($setting), report: false);
+            if (is_numeric($limit) && (int) $limit > 0) {
+                config(["http.rate_limit.{$key}" => (int) $limit]);
+            }
         }
         // Every icon element the panel would render is replaced, so no Pterodactyl icon is left in the page head
         // (upstream skips its own default for each element an extension registers).
