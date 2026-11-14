@@ -26,7 +26,7 @@ const MAX_SOCKETS = 24;
 const GRACE_MS = 4000;
 const entries = new Map<string, Entry>();
 
-// The credentials route is limited to five requests a minute per instance, and the instance's own page asks for them
+// The credentials route is limited per instance (30 a minute by default, set in Gobia Core, Limits), and the instance's own page asks for them
 // too. A token is good for fifteen minutes, so the list keeps one for ten and reuses it when a row comes back.
 const TOKEN_MS = 10 * 60 * 1000;
 const credentialCache = new Map<string, { at: number; token: string; socket: string }>();

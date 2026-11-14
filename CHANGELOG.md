@@ -4,6 +4,15 @@ Gobiadactyl Panel releases. Versions follow [Semantic Versioning](https://semver
 listed in [Pterodactyl's changelog](https://github.com/pterodactyl/panel/blob/2.0-develop/CHANGELOG.md); each release below names
 the upstream commit it is based on.
 
+## Unreleased
+
+### Changed
+* Friendlier rate limits for people using the panel: 720 API requests a minute per person (upstream 256) for the client
+  and admin APIs, and 30 console credential requests a minute per instance (upstream 5), so several tabs and reconnects
+  no longer hit "too many requests". Set them in Admin, Settings, Extensions, Gobia Core, Limits, or with
+  `APP_API_CLIENT_RATELIMIT`, `APP_API_ADMIN_RATELIMIT` and `APP_API_WEBSOCKET_RATELIMIT`. Sign-in, two-step
+  verification, password resets, account creation and Access grants keep their strict limits.
+
 ## 2.1.5 (2026-11-14)
 
 Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
