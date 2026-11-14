@@ -138,6 +138,7 @@ class GobiaCoreProvider extends ExtensionProvider
                 ->help('How often an instance\'s console may fetch new connection credentials per minute: every open tab and every reconnect asks once. Empty uses the default (30).')
                 ->tab('Limits')
                 ->field('number'),
+            ...$this->supportSettings(),
             ExtensionSettingDefinition::make(ResourceGuard::ENABLED, ResourceGuard::ENABLED, false, ['boolean'])
                 ->label('Resource protector')
                 ->help('Refuse to create or grow an instance when the memory or storage allocated across all nodes would eat into the reserve below.')
@@ -177,6 +178,39 @@ class GobiaCoreProvider extends ExtensionProvider
                 ['tag' => 'meta', 'name' => 'msapplication-config', 'content' => '/gobia/browserconfig.xml'],
             ];
         });
+    }
+
+    /**
+     * Admin, System, Support: about the panel, its makers and where to get help. Every text and link can be changed or
+     * left empty for the shipped default (the page's "Reset to default" clears them), and the page can be hidden.
+     *
+     * @return list<ExtensionSettingDefinition>
+     */
+    private function supportSettings(): array
+    {
+        $text = fn (string $key, string $label, string $help, int $max = 191): ExtensionSettingDefinition => ExtensionSettingDefinition::make($key, $key, null, ['nullable', 'string', 'max:'.$max])
+            ->label($label)->help($help.' Leave empty for the default.')->tab('Support')->frontend();
+        $link = fn (string $key, string $label): ExtensionSettingDefinition => ExtensionSettingDefinition::make($key, $key, null, ['nullable', 'string', 'max:255', 'url:https,http'])
+            ->label($label)->help('An https:// address. Leave empty for the default.')->tab('Support')->frontend();
+
+        return [
+            ExtensionSettingDefinition::make('support_show', 'support_show', true, ['boolean'])
+                ->label('Show the Support page')
+                ->help('Admin, System, Support: about this panel and where to get help.')
+                ->tab('Support')
+                ->field('toggle')
+                ->frontend(),
+            $text('support_title', 'Title', 'The name shown at the top of the page.'),
+            ExtensionSettingDefinition::make('support_description', 'support_description', '', ['nullable', 'string', 'max:2000'])
+                ->label('Description')->help('What this panel is. Leave empty for the default.')->tab('Support')->textarea(2000)->frontend(),
+            $text('support_credits', 'Made by', 'Who made and maintains it.', 500),
+            $text('support_discord_label', 'First button', 'The label of the Discord button.', 60),
+            $link('support_discord_url', 'First button link'),
+            $text('support_site_label', 'Second button', 'The label of the website button.', 60),
+            $link('support_site_url', 'Second button link'),
+            $text('support_docs_label', 'Third button', 'The label of the documentation button.', 60),
+            $link('support_docs_url', 'Third button link'),
+        ];
     }
 
     /** A file setting reads as the public URL of its upload, or the default while nothing is uploaded. */

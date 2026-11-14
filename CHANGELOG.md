@@ -8,6 +8,11 @@ the upstream commit it is based on.
 
 Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
 
+### Added
+* Admin, System, Support: what the panel is, who made it, the running version and its Pterodactyl base, and three buttons
+  (Discord, the Gobiadactyl page and the documentation). Every text and link can be changed in Gobia Core, Support, the page
+  can be hidden, and "Reset to default" restores the shipped texts.
+
 ### Changed
 * Friendlier rate limits for people using the panel: 720 API requests a minute per person (upstream 256) for the client
   and admin APIs, and 30 console credential requests a minute per instance (upstream 5), so several tabs and reconnects

@@ -17,6 +17,7 @@ import {
     Menu,
     Network,
     Palette,
+    LifeBuoy,
     RefreshCw,
     Server,
     Settings,
@@ -40,7 +41,7 @@ import {
     type ViewProps,
     useThemeSettings,
 } from '@pterodactyl/sdk/theme';
-import { DEFAULT_ICON, DEFAULT_LOGO, DEFAULT_LOGO_2X, useBranding } from '../gobia/branding';
+import { DEFAULT_ICON, DEFAULT_LOGO, DEFAULT_LOGO_2X, useBranding, useSupportHidden } from '../gobia/branding';
 import type { ThemeSettings } from '../theme-types';
 import Footer from './Footer';
 import ServerCard from './ServerCard';
@@ -206,6 +207,7 @@ const adminIcons = new Map<string, LucideIcon>(
         settings: Settings,
         themes: Palette,
         updates: RefreshCw,
+        support: LifeBuoy,
     })
 );
 
@@ -214,7 +216,7 @@ const adminGroups: { label: string; ids: string[] }[] = [
     { label: 'Dashboard', ids: ['index', 'users'] },
     { label: 'Network', ids: ['nodes', 'locations', 'templates'] },
     { label: 'Services', ids: ['eggs', 'databases'] },
-    { label: 'System', ids: ['settings', 'updates'] },
+    { label: 'System', ids: ['settings', 'updates', 'support'] },
 ];
 
 // Pages that are tabs of another entry (AdminTabs): they have no entry of their own, and keep their host highlighted.
@@ -232,7 +234,11 @@ const adminLabels = new Map<string, string>(Object.entries({ nodes: 'Nodes & Ins
 /** Administration in the Gobia groups: Dashboard, Network, Services, System. */
 function AdminSidebar({ area }: { area: AdminArea }) {
     const { pathname } = usePanelLocation();
-    const items = area.nav.items.filter((item) => !adminHidden.has(item.id));
+    // gobia-core marks the Support page hidden when an administrator switched it off (Gobia Core, Support).
+    const supportHidden = useSupportHidden();
+    const items = area.nav.items.filter(
+        (item) => !adminHidden.has(item.id) && !(supportHidden && item.id === 'support')
+    );
     const grouped = new Set(adminGroups.flatMap((group) => group.ids));
     const extra = items.filter((item) => !grouped.has(item.id));
 
