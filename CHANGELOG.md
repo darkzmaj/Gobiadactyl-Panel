@@ -17,6 +17,11 @@ Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
   "update"; the import runs sandboxed as the database's own user, so it can only change that database. The panel needs
   mariadb-dump/mariadb (or mysqldump/mysql); the Docker image ships them. Imports are capped at 512 MiB
   (`GOBIA_DATABASE_IMPORT_MAX_MB`). See docs/gobia-database-backups.md.
+* Templates, Instances, Adopt a server: an existing server with the template's egg becomes a following instance at the
+  current revision, without reinstalling or changing anything on it; the next sync sends only what changes after that, so
+  its synced files should already match the template.
+* Template secret files can be extended with `GOBIA_TEMPLATE_SECRET_FILES` (comma-separated patterns). `profile-secret`,
+  `lp-db-password` and `redis-password` are now secret by default, so "From a server" and following never copy them.
 
 ### Changed
 * Friendlier rate limits for people using the panel: 720 API requests a minute per person (upstream 256) for the client
