@@ -1,6 +1,8 @@
 import { Button, httpErrorToHuman, http, toast } from '@pterodactyl/sdk';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { keys, type DetailResponse, type InstanceRow } from '../api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { fetchOptions, keys, type DetailResponse, type InstanceRow } from '../api';
+import { SelectField } from './fields';
 
 const ADMIN = '/api/admin/extensions/gobia-templates';
 
@@ -38,8 +40,24 @@ export default function InstancesTab({ id, detail }: { id: number; detail: Detai
         onError: fail,
     });
 
+    const options = useQuery({ queryKey: keys.options, queryFn: fetchOptions });
+    const [adoptServer, setAdoptServer] = useState<string | null>(null);
+    const adopt = useMutation({
+        mutationFn: (server: string) => http.post(`${ADMIN}/templates/${id}/instances/adopt`, { server }),
+        onSuccess: async () => {
+            setAdoptServer(null);
+            await refresh();
+            toast.success('The server now follows this template. Nothing on it was changed.');
+        },
+        onError: fail,
+    });
+
     const paths = detail.template.sync_paths ?? [];
     const current = detail.template.revision;
+    const taken = new Set(detail.instances.map((instance) => instance.server_id));
+    const adoptable = (options.data?.servers ?? []).filter(
+        (server) => server.egg_id === detail.template.egg?.id && !taken.has(server.id)
+    );
 
     return (
         <div>
@@ -60,6 +78,35 @@ export default function InstancesTab({ id, detail }: { id: number; detail: Detai
                 >
                     Sync now
                 </Button>
+            </section>
+            <section aria-label={'Adopt a server'} className={'gt:mb-6'}>
+                <h2 className={'gt:mb-2 gt:text-sm gt:font-semibold gt:uppercase gt:text-muted-foreground'}>
+                    Adopt a server
+                </h2>
+                <p className={'gt:mb-3 gt:text-sm gt:text-muted-foreground'}>
+                    Lets an existing server with the same egg follow this template from revision {current}. Nothing is
+                    reinstalled or copied now, so its synced files should already match; the next sync only sends what
+                    changes after that.
+                </p>
+                <div className={'gt:flex gt:flex-wrap gt:items-end gt:gap-3'}>
+                    <div className={'gt:min-w-56'}>
+                        <SelectField
+                            label={'Server'}
+                            value={adoptServer}
+                            onChange={setAdoptServer}
+                            options={adoptable.map((server) => ({ value: server.uuid, label: server.name }))}
+                            empty={adoptable.length === 0 ? 'No servers with this egg' : 'Choose a server'}
+                        />
+                    </div>
+                    <Button
+                        type={'button'}
+                        disabled={adoptServer === null || detail.template.published_at === null}
+                        isLoading={adopt.isPending}
+                        onClick={() => adoptServer && adopt.mutate(adoptServer)}
+                    >
+                        Adopt
+                    </Button>
+                </div>
             </section>
             <section aria-label={'Instances'}>
                 <h2 className={'gt:mb-2 gt:text-sm gt:font-semibold gt:uppercase gt:text-muted-foreground'}>
