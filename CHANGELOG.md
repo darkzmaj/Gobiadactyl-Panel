@@ -31,6 +31,11 @@ Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
   verification, password resets, account creation and Access grants keep their strict limits.
 
 ### Fixed
+* Two-step verification setup: the QR code had no quiet zone, so on a dark theme the card around it made it
+  unscannable; it now has a white border of its own. Every request for the setup also made a new secret, so reopening
+  the dialog or a refetch silently replaced the secret already scanned or typed in and its codes were rejected; the
+  secret now stays the same until two-step verification is enabled (disabling it still clears it). The setup link also
+  names the algorithm, digits and period, and the panel name in it is encoded once.
 * File editor no longer shows or saves an old copy of a file that changed on the server. Every save checks the file's
   version right before writing (it skipped the check for 8 seconds after the last one), so a stale tab gets "changed
   on the server" with Reload, Compare or Overwrite instead of writing over newer content. The open file is checked when
