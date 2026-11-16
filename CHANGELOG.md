@@ -31,6 +31,11 @@ Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
   verification, password resets, account creation and Access grants keep their strict limits.
 
 ### Fixed
+* File editor no longer shows or saves an old copy of a file that changed on the server. Every save checks the file's
+  version right before writing (it skipped the check for 8 seconds after the last one), so a stale tab gets "changed
+  on the server" with Reload, Compare or Overwrite instead of writing over newer content. The open file is checked when
+  its tab becomes active, when the window gets focus and every 5 seconds, and reloads by itself when it has no unsaved
+  changes. Opening a file, and tabs restored from the last visit, always read it from the server.
 * Profile pictures have one source: the panel's user avatar. A picture set in Account (Gobia profile or the account API) or
   by an administrator in Admin, Users is the same picture everywhere, and every change gets a new address so no cached
   copy is shown. Pictures uploaded through the Gobia profile before are moved over once; a newer panel avatar wins.

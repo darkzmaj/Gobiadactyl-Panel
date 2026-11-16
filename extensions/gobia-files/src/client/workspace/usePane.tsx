@@ -36,7 +36,7 @@ import {
 import ContextMenu, { type MenuItem, type MenuState } from './ContextMenu';
 import { MAX_EDIT_BYTES, basename, dirname, join } from './paths';
 import { loadTabs, saveTabs, takePendingOpen } from './session';
-import { isDirty, tabsReducer, type Tab } from './tabs';
+import { isDirty, tabsReducer, type Tab, type TabsState } from './tabs';
 import type { FileResult } from './search';
 import SearchPanel, { type ReplaceResult } from './SearchPanel';
 import FileTypeIcon from './FileTypeIcon';
@@ -301,8 +301,9 @@ export function usePane(config: PaneConfig) {
     useEffect(() => {
         if (owner.current !== uuid) {
             owner.current = uuid;
-            recent.current.clear();
-            dispatch({ type: 'restore', state: loadTabs(uuid, config.paneId) });
+            const restored = loadTabs(uuid, config.paneId);
+            dispatch({ type: 'restore', state: restored });
+            refreshRestored(restored);
             return;
         }
         saveTabs(uuid, state, config.paneId);
@@ -342,18 +343,12 @@ export function usePane(config: PaneConfig) {
     }, [active?.path, active?.name, active?.content, active?.status]);
     const problems = problem ? [problem] : [];
 
-    // Files closed a moment ago open again without a request while their version is unchanged.
-    const recent = useRef(new Map<string, { content: string; version: string | null; at: number }>());
-
+    // Always read from the server, never from a copy: the folder listing or a recently closed tab can be out of date.
     const load = useCallback(
-        async (path: string, known?: string) => {
+        async (path: string) => {
             try {
                 mark('content-request');
-                // A version already known from the listing saves a second round trip.
-                const [content, remote] = await Promise.all([
-                    readFile(uuid, path),
-                    known === undefined ? modifiedAt(uuid, path) : Promise.resolve(known),
-                ]);
+                const [content, remote] = await Promise.all([readFile(uuid, path), modifiedAt(uuid, path)]);
                 mark('content-response');
                 dispatch({ type: 'loaded', path, content, modifiedAt: remote });
                 verifiedAt.current.set(path, Date.now());
@@ -375,16 +370,25 @@ export function usePane(config: PaneConfig) {
             dispatch({ type: 'open', path: entry.path, name: entry.name });
             config.onNavigate?.();
             if (exists) return;
-            const version = versionOf(entry);
-            const cached = recent.current.get(entry.path);
-            if (cached && cached.version === version && Date.now() - cached.at < 60_000) {
-                dispatch({ type: 'loaded', path: entry.path, content: cached.content, modifiedAt: version });
-            } else {
-                void load(entry.path, version);
-            }
+            void load(entry.path);
         },
         [load]
     );
+
+    // Tabs restored from the last visit hold the text as it was then. Ones without unsaved changes are read again;
+    // ones with unsaved changes keep them, and the version check below warns when the file changed meanwhile.
+    function refreshRestored(restored: TabsState) {
+        for (const tab of restored.tabs) {
+            if (!isDirty(tab)) void load(tab.path);
+        }
+    }
+    const firstRestore = useRef(false);
+    useEffect(() => {
+        if (firstRestore.current) return;
+        firstRestore.current = true;
+        refreshRestored(latest.current.state);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // ---- saving --------------------------------------------------------------------------------------------
     // One save runs per file at a time; a save asked for meanwhile runs once more afterwards with the newest text.
@@ -419,15 +423,14 @@ export function usePane(config: PaneConfig) {
             await versionFetches.current.get(path);
             if (!options.overwrite) {
                 const known = latest.current.state.tabs.find((candidate) => candidate.path === path)?.modifiedAt;
-                // The version was checked a moment ago (load, earlier save, or the periodic check): no second look.
-                if (Date.now() - (verifiedAt.current.get(path) ?? 0) > 8000) {
-                    const remote = await modifiedAt(uuid, path);
-                    if (remote !== known) {
-                        dispatch({ type: 'saving', path, saving: false });
-                        dispatch({ type: 'result', path, result: 'conflict' });
-                        setPrompt({ kind: 'conflict', path, missing: remote === null, remote });
-                        return false;
-                    }
+                // Always asked right before writing: a version checked even seconds ago can already be stale, and
+                // writing then would put old text over a newer file.
+                const remote = await modifiedAt(uuid, path);
+                if (remote !== known) {
+                    dispatch({ type: 'saving', path, saving: false });
+                    dispatch({ type: 'result', path, result: 'conflict' });
+                    setPrompt({ kind: 'conflict', path, missing: remote === null, remote });
+                    return false;
                 }
             }
             mark('save-write-start');
@@ -602,14 +605,18 @@ export function usePane(config: PaneConfig) {
             }
             setPrompt((existing) => existing ?? { kind: 'conflict', path: tab.path, missing: remote === null, remote });
         };
-        const timer = window.setInterval(() => void check(), 10_000);
+        // Checked at once when a tab becomes active (also a tab restored from the last visit), then every few seconds.
+        void check();
+        const timer = window.setInterval(() => void check(), 5000);
         const focus = () => void check();
         window.addEventListener('focus', focus);
+        document.addEventListener('visibilitychange', focus);
         return () => {
             window.clearInterval(timer);
             window.removeEventListener('focus', focus);
+            document.removeEventListener('visibilitychange', focus);
         };
-    }, [uuid, load]);
+    }, [uuid, load, state.active]);
 
     const compare = async (path: string) => {
         try {
@@ -625,13 +632,6 @@ export function usePane(config: PaneConfig) {
         if (tab && isDirty(tab)) {
             setPrompt({ kind: 'close', path });
             return;
-        }
-        if (tab?.status === 'ready') {
-            recent.current.set(path, { content: tab.content, version: tab.modifiedAt, at: Date.now() });
-            // Only the last few files are remembered.
-            for (const key of [...recent.current.keys()].slice(0, Math.max(0, recent.current.size - 20))) {
-                recent.current.delete(key);
-            }
         }
         dispatch({ type: 'close', path });
     }, []);
