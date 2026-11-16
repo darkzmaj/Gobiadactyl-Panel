@@ -26,6 +26,33 @@ test('two factor image data is returned', function () {
     expect($user->totp_secret)->not->toBeEmpty();
     expect($user->totp_authenticated_at)->toBeEmpty();
 });
+test('the setup uri follows the key uri format and a code from the shown secret enables two factor', function () {
+    config()->set('app.name', 'Gobia Panel');
+    /** @var User $user */
+    $user = User::factory()->create(['use_totp' => false, 'email' => 'alex+mc@example.test']);
+    $data = $this->actingAs($user)->getJson('/api/client/account/two-factor')->assertOk()->json('data');
+
+    expect($data['secret'])->toMatch('/^[A-Z2-7]{16,}$/');
+    expect($data['image_url_data'])->toBe('otpauth://totp/Gobia%20Panel:alex%2Bmc%40example.test?secret='.$data['secret'].'&issuer=Gobia%20Panel&algorithm=SHA1&digits=6&period=30');
+
+    $code = $this->app->make(Google2FA::class)->getCurrentOtp($data['secret']);
+    $this->actingAs($user)->postJson('/api/client/account/two-factor', ['code' => $code, 'password' => 'password'])->assertOk();
+    expect($user->refresh()->use_totp)->toBeTrue();
+});
+test('the setup secret stays the same across requests until two factor is enabled', function () {
+    /** @var User $user */
+    $user = User::factory()->create(['use_totp' => false]);
+    $first = $this->actingAs($user)->getJson('/api/client/account/two-factor')->assertOk()->json('data');
+    $second = $this->actingAs($user)->getJson('/api/client/account/two-factor')->assertOk()->json('data');
+
+    expect($second)->toBe($first);
+    expect(decrypt($user->refresh()->totp_secret))->toBe($first['secret']);
+
+    // After two factor was disabled (which clears the secret) a new setup gets a new secret.
+    $user->update(['totp_secret' => null]);
+    $third = $this->actingAs($user)->getJson('/api/client/account/two-factor')->assertOk()->json('data');
+    expect($third['secret'])->not->toBe($first['secret']);
+});
 test('error is returned when two factor is already enabled', function () {
     /** @var User $user */
     $user = User::factory()->create(['use_totp' => true]);
