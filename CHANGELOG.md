@@ -13,6 +13,10 @@ Based on Pterodactyl `v2.0.0-beta.4` (security release).
 * The container image builds on Alpine 3.24 (nginx 1.30.7).
 
 ### Added
+* Account, Appearance, Colours: each person picks their own background and main colour (presets or any colour),
+  previewed live, saved to their account and reset with one click. Light and dark each get a full palette derived from
+  them; a main colour too faint on the background is shifted just enough to stay readable (3:1), and button text picks
+  black or white for contrast. The Appearance page is laid out in titled cards with spacing like the other account pages.
 * Admin, System, Support: what the panel is, who made it, the running version and its Pterodactyl base, and three buttons
   (Discord, the Gobiadactyl page and the documentation). Every text and link can be changed in Gobia Core, Support, the page
   can be hidden, and "Reset to default" restores the shipped texts.

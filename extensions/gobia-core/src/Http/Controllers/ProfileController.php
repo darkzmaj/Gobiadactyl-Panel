@@ -49,6 +49,20 @@ class ProfileController
         return new JsonResponse($this->payload($request->user(), $profile));
     }
 
+    #[Endpoint('Update colours', 'Stores the signed in user\x27s background and main colour (#rrggbb). Null for either restores the theme\x27s own.')]
+    public function updateColors(Request $request): JsonResponse
+    {
+        $request->merge(array_map(fn ($v) => is_string($v) ? mb_strtolower($v) : $v, $request->only(['background_color', 'accent_color'])));
+        $data = $request->validate([
+            'background_color' => ['present', 'nullable', 'string', 'regex:'.UserProfile::COLOR_PATTERN],
+            'accent_color' => ['present', 'nullable', 'string', 'regex:'.UserProfile::COLOR_PATTERN],
+        ]);
+        $profile = UserProfile::forUser($request->user());
+        $profile->update($data);
+
+        return new JsonResponse($this->payload($request->user(), $profile));
+    }
+
     #[Endpoint('Upload an avatar', 'Replaces the signed in user\'s avatar with a PNG, normalised to a 256 pixel square.')]
     public function updateAvatar(Request $request): JsonResponse
     {
@@ -102,9 +116,9 @@ class ProfileController
         return new JsonResponse($this->payload($user, UserProfile::forUser($user)));
     }
 
-    /** @return array{theme: string, file_editor: string, avatar_url: string|null, username: string} */
+    /** @return array{theme: string, file_editor: string, background_color: string|null, accent_color: string|null, avatar_url: string|null, username: string} */
     private function payload(User $user, UserProfile $profile): array
     {
-        return ['theme' => $profile->theme, 'file_editor' => $profile->file_editor, 'avatar_url' => AvatarService::url($user), 'username' => $user->username];
+        return ['theme' => $profile->theme, 'file_editor' => $profile->file_editor, 'background_color' => $profile->background_color, 'accent_color' => $profile->accent_color, 'avatar_url' => AvatarService::url($user), 'username' => $user->username];
     }
 }

@@ -4,10 +4,11 @@ import { useCurrentUser } from '@pterodactyl/sdk';
 import { useTheme } from '@pterodactyl/sdk/theme';
 import { parseScheme, publishFileEditor, SCHEME_REQUEST_EVENT } from './appearance';
 import { applyAvatar } from './branding';
+import { applyPalette } from './palette';
 import { fetchProfile, profileQueryKey, saveAppearance } from './api';
 
 /**
- * Headless: applies the signed in user's saved scheme, file editor and avatar, and saves a scheme chosen from the Gobia theme's
+ * Headless: applies the signed in user's saved scheme, colours, file editor and avatar, and saves a scheme chosen from the Gobia theme's
  * profile menu. Rendered in the authenticated navigation.
  */
 export default function ProfileSync() {
@@ -16,6 +17,8 @@ export default function ProfileSync() {
     const { setScheme } = useTheme();
     const theme = data?.theme;
     const fileEditor = data?.file_editor;
+    const background = data?.background_color;
+    const accent = data?.accent_color;
     // One picture per user: the panel's own avatar, which Admin, Users and the account page change as well.
     const avatar = useCurrentUser().avatar ?? null;
     const save = useMutation({
@@ -36,6 +39,13 @@ export default function ProfileSync() {
             publishFileEditor(fileEditor);
         }
     }, [fileEditor]);
+
+    // The person's own colours (Account, Appearance), or the theme's once the profile says there are none.
+    useEffect(() => {
+        if (background !== undefined && accent !== undefined) {
+            applyPalette({ background, accent });
+        }
+    }, [background, accent]);
 
     useEffect(() => {
         const onRequest = (event: Event) => mutate(parseScheme(String((event as CustomEvent<unknown>).detail)));
