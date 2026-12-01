@@ -7,11 +7,15 @@ namespace GobiaCore\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Pterodactyl\Services\Extensions\ExtensionRepository;
+use Throwable;
 
 /**
  * The resource protector: keeps a share of the memory and storage of all nodes together unallocated, so the machines are
  * never planned up to their limit. Off by default (Admin, Extensions, Gobia Core, Resources); while off, the overview
  * still shows what is safe to allocate with the configured reserve, it just does not refuse anything.
+ *
+ * Capacity is what the machines really have (NodeStatsService: Wings' report, storage minus what the system already
+ * uses), with a node's configured size only while it does not report; the same numbers the admin overview shows.
  *
  * Sizes are megabytes, as nodes and servers store them. An unlimited server (0) allocates nothing, as in core.
  */
@@ -23,7 +27,7 @@ class ResourceGuard
 
     public const int DEFAULT_RESERVE = 10;
 
-    public function __construct(private readonly ExtensionRepository $extensions) {}
+    public function __construct(private readonly ExtensionRepository $extensions, private readonly NodeStatsService $nodes) {}
 
     public function enabled(): bool
     {
@@ -44,11 +48,11 @@ class ResourceGuard
      */
     public function summary(): array
     {
-        $capacity = DB::table('nodes')->selectRaw('COALESCE(SUM(memory), 0) AS memory, COALESCE(SUM(disk), 0) AS disk')->first();
+        $capacity = $this->capacity();
         $allocated = DB::table('servers')->selectRaw('COALESCE(SUM(memory), 0) AS memory, COALESCE(SUM(disk), 0) AS disk')->first();
         $reserve = $this->reserve();
         $part = function (string $column) use ($capacity, $allocated, $reserve): array {
-            $total = (int) ($capacity->{$column} ?? 0);
+            $total = $capacity[$column];
             $used = (int) ($allocated->{$column} ?? 0);
             $reserved = (int) ceil($total * $reserve / 100);
 
@@ -86,6 +90,26 @@ class ResourceGuard
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Megabytes across all nodes, from the (briefly cached) live snapshot. Should the snapshot fail as a whole, the
+     * configured node sizes, so the protector keeps working without Wings.
+     *
+     * @return array{memory: int, disk: int}
+     */
+    private function capacity(): array
+    {
+        try {
+            $rows = $this->nodes->snapshot()['nodes'];
+            $mib = fn (string $group): int => (int) array_sum(array_map(fn (array $row): int => intdiv((int) $row[$group]['usable'], 1024 * 1024), $rows));
+
+            return ['memory' => $mib('ram'), 'disk' => $mib('storage')];
+        } catch (Throwable) {
+            $row = DB::table('nodes')->selectRaw('COALESCE(SUM(memory), 0) AS memory, COALESCE(SUM(disk), 0) AS disk')->first();
+
+            return ['memory' => (int) ($row->memory ?? 0), 'disk' => (int) ($row->disk ?? 0)];
         }
     }
 

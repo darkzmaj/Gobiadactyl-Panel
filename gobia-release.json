@@ -1,5 +1,5 @@
 {
-    "gobia_version": "2.1.5-beta.10",
+    "gobia_version": "2.1.5-beta.11",
     "pterodactyl_base": {
         "branch": "2.0-develop",
         "commit": "6dde33e699556ace0e714404d17078b0fce8e8fa",

@@ -13,6 +13,9 @@ Based on Pterodactyl `v2.0.0-beta.4` (security release).
 * The container image builds on Alpine 3.24 (nginx 1.30.7).
 
 ### Added
+* Resource protector: capacity is what the machines really have (Wings: RAM, data disk minus what the system uses), the
+  configured node size only while a node does not report; the same numbers the admin overview shows. Overview cards lead
+  with what is allocated (with the bar), then in use now, then usable (after the reserve / total while the reserve is on).
 * Admin overview: every RAM and Storage card (all nodes and each node) shows four numbers against what the machine really has,
   not the size configured in the panel: Usable (RAM from Wings; storage = data disk minus what the system already uses),
   Safe to allocate (keeping the reserve free), Allocated (used / total) and In use now.

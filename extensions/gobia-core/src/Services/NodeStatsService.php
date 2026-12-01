@@ -31,6 +31,25 @@ class NodeStatsService
 
     public function __construct(private ?Closure $clientFactory = null) {}
 
+    public static function forgetCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * What a node really has for instances, in bytes: the machine as Wings reports it, minus (for a disk) what the
+     * system and other files already take on it. The node's configured size when Wings did not report the machine.
+     */
+    public static function usable(int $configured, ?int $hostTotal, ?int $hostUsed = null, ?int $instancesUse = null): int
+    {
+        if ($hostTotal === null) {
+            return $configured;
+        }
+        $other = $hostUsed === null ? 0 : max(0, $hostUsed - (int) $instancesUse);
+
+        return max(0, $hostTotal - $other);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -65,6 +84,8 @@ class NodeStatsService
         $live = $this->probe($nodes);
 
         $rows = $nodes->map(function (Node $node) use ($live, $allocationCounts) {
+            $ramTotal = (int) $node->memory * 1024 * 1024;
+            $diskTotal = (int) $node->disk * 1024 * 1024;
             $probe = $live[$node->id] ?? ['status' => 'offline'];
             $allocations = $allocationCounts->get($node->id);
             $cores = $probe['cpus'] ?? null;
@@ -81,17 +102,19 @@ class NodeStatsService
                 // total is what the node is configured to offer; host_* is the machine itself as Wings sees it
                 // (null when the node is offline or its Wings does not report it).
                 'ram' => [
-                    'total' => (int) $node->memory * 1024 * 1024,
+                    'total' => $ramTotal,
                     'allocated' => (int) $node->getAttribute('allocated_memory') * 1024 * 1024,
                     'used' => $probe['memory_bytes'] ?? null,
                     'host_total' => $probe['host_memory'] ?? null,
+                    'usable' => self::usable($ramTotal, $probe['host_memory'] ?? null),
                 ],
                 'storage' => [
-                    'total' => (int) $node->disk * 1024 * 1024,
+                    'total' => $diskTotal,
                     'allocated' => (int) $node->getAttribute('allocated_disk') * 1024 * 1024,
                     'used' => $probe['disk_bytes'] ?? null,
                     'host_total' => $probe['host_disk'] ?? null,
                     'host_used' => $probe['host_disk_used'] ?? null,
+                    'usable' => self::usable($diskTotal, $probe['host_disk'] ?? null, $probe['host_disk_used'] ?? null, $probe['disk_bytes'] ?? null),
                 ],
                 // 100 % means every core is fully busy. Null when the node did not report both numbers.
                 'cpu' => [
@@ -121,11 +144,13 @@ class NodeStatsService
         return [
             'ram' => [
                 'total' => $sum('ram', 'total'),
+                'usable' => $sum('ram', 'usable'),
                 'allocated' => $sum('ram', 'allocated'),
                 'used' => $reporting === [] ? null : array_sum(array_map(fn ($row) => (int) $row['ram']['used'], $reporting)),
             ],
             'storage' => [
                 'total' => $sum('storage', 'total'),
+                'usable' => $sum('storage', 'usable'),
                 'allocated' => $sum('storage', 'allocated'),
                 'used' => $reporting === [] ? null : array_sum(array_map(fn ($row) => (int) $row['storage']['used'], $reporting)),
             ],
