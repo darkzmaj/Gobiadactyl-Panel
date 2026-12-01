@@ -163,27 +163,27 @@
     color: var(--gb-text-3);
     font-size: 13px;
 }
-.gb-split {
+.gb-capbar {
     display: flex;
     height: 8px;
     overflow: hidden;
     border-radius: 999px;
     background: var(--gb-surface-2);
 }
-.gb-split > span {
+.gb-capbar > span {
     display: block;
     height: 100%;
 }
-.gb-split-used {
+.gb-capbar-used {
     background: var(--gb-primary);
 }
-.gb-split-used.warn {
+.gb-capbar-used.warn {
     background: rgb(var(--gb-warning));
 }
-.gb-split-used.crit {
+.gb-capbar-used.crit {
     background: rgb(var(--gb-danger));
 }
-.gb-split-reserve {
+.gb-capbar-reserve {
     background: repeating-linear-gradient(
         -45deg,
         rgb(var(--n-500) / 0.45) 0 3px,
