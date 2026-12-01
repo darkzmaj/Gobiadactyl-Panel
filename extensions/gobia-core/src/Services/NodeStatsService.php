@@ -78,15 +78,20 @@ class NodeStatsService
                 'version' => $probe['version'] ?? null,
                 'instances' => (int) $node->servers_count,
                 'instances_running' => $probe['running'] ?? null,
+                // total is what the node is configured to offer; host_* is the machine itself as Wings sees it
+                // (null when the node is offline or its Wings does not report it).
                 'ram' => [
                     'total' => (int) $node->memory * 1024 * 1024,
                     'allocated' => (int) $node->getAttribute('allocated_memory') * 1024 * 1024,
                     'used' => $probe['memory_bytes'] ?? null,
+                    'host_total' => $probe['host_memory'] ?? null,
                 ],
                 'storage' => [
                     'total' => (int) $node->disk * 1024 * 1024,
                     'allocated' => (int) $node->getAttribute('allocated_disk') * 1024 * 1024,
                     'used' => $probe['disk_bytes'] ?? null,
+                    'host_total' => $probe['host_disk'] ?? null,
+                    'host_used' => $probe['host_disk_used'] ?? null,
                 ],
                 // 100 % means every core is fully busy. Null when the node did not report both numbers.
                 'cpu' => [
@@ -180,10 +185,19 @@ class NodeStatsService
                 $running += ($server['state'] ?? ($usage['state'] ?? null)) === 'running' ? 1 : 0;
             }
 
+            // /api/system?v=2 nests the machine under "system" (cpu_threads); v1 had a flat cpu_count.
+            $system = $settled['system'] ?? [];
+            $host = is_array($system['system'] ?? null) ? $system['system'] : [];
+            $cpus = $host['cpu_threads'] ?? $system['cpu_count'] ?? null;
+            $positive = fn ($value): ?int => is_numeric($value) && $value > 0 ? (int) $value : null;
+
             $results[$id] = [
                 'status' => 'online',
-                'version' => $settled['system']['version'] ?? null,
-                'cpus' => isset($settled['system']['cpu_count']) ? (int) $settled['system']['cpu_count'] : null,
+                'version' => $system['version'] ?? null,
+                'cpus' => $positive($cpus),
+                'host_memory' => $positive($host['memory_bytes'] ?? null),
+                'host_disk' => $positive($host['disk_total_bytes'] ?? null),
+                'host_disk_used' => $positive($host['disk_used_bytes'] ?? null),
                 'memory_bytes' => $settled['servers'] === null ? null : $memory,
                 'disk_bytes' => $settled['servers'] === null ? null : $disk,
                 'cpu_absolute' => $settled['servers'] === null ? null : $cpu,

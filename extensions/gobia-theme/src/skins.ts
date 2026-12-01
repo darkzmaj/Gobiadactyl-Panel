@@ -21,5 +21,10 @@ export const skins: ThemeSkins = {
         root: (state, below) => below('rounded-lg'),
         title: (state, below) => below('normal-case tracking-normal text-base'),
     }),
+    // Same box as gb-input: page-coloured fill, the card border, medium corners, 40 px tall.
+    Select: skin('Select', {
+        root: (state, below) => below('rounded-md bg-background border-border h-10'),
+        input: (state, below) => below('py-2'),
+    }),
     PageFooter: NoPageFooter,
 };

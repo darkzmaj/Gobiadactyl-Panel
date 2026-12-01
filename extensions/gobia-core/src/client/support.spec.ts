@@ -14,12 +14,12 @@ describe('support page settings', () => {
             support_show: false,
             support_title: 'My Panel',
             support_discord_url: 'https://discord.gg/example',
-            support_site_url: 'javascript:alert(1)',
+            support_docs_url: 'javascript:alert(1)',
         });
 
         expect(settings.show).toBe(false);
         expect(settings.content.title).toBe('My Panel');
         expect(settings.content.discordUrl).toBe('https://discord.gg/example');
-        expect(settings.content.siteUrl).toBe(SUPPORT_DEFAULTS.siteUrl);
+        expect(settings.content.docsUrl).toBe(SUPPORT_DEFAULTS.docsUrl);
     });
 });

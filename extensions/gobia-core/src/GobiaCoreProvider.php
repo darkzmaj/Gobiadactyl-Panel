@@ -207,10 +207,8 @@ class GobiaCoreProvider extends ExtensionProvider
             $text('support_credits', 'Made by', 'Who made and maintains it.', 500),
             $text('support_discord_label', 'First button', 'The label of the Discord button.', 60),
             $link('support_discord_url', 'First button link'),
-            $text('support_site_label', 'Second button', 'The label of the website button.', 60),
-            $link('support_site_url', 'Second button link'),
-            $text('support_docs_label', 'Third button', 'The label of the documentation button.', 60),
-            $link('support_docs_url', 'Third button link'),
+            $text('support_docs_label', 'Second button', 'The label of the documentation button.', 60),
+            $link('support_docs_url', 'Second button link'),
         ];
     }
 

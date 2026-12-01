@@ -13,6 +13,11 @@ Based on Pterodactyl `v2.0.0-beta.4` (security release).
 * The container image builds on Alpine 3.24 (nginx 1.30.7).
 
 ### Added
+* Admin overview: RAM and Storage cards lead with what is available to allocate, show one bar split into allocated,
+  safe reserve and free, and a small badge when the safe reserve is on; the Instances card is gone. Node cards show the
+  machine's real RAM and disk (Wings v1.13.6-gobia.2 reports the data disk) next to what is allocated and safe to
+  allocate. The activity log below has its own heading, and dropdowns use the Gobia field style.
+* Support: the Discord button has the Discord logo; the website button and its two settings are gone.
 * Account, Appearance, Colours: each person picks their own background and main colour (presets or any colour),
   previewed live, saved to their account and reset with one click. Light and dark each get a full palette derived from
   them; a main colour too faint on the background is shifted just enough to stay readable (3:1), and button text picks
@@ -39,6 +44,7 @@ Based on Pterodactyl `v2.0.0-beta.4` (security release).
   verification, password resets, account creation and Access grants keep their strict limits.
 
 ### Fixed
+* Admin overview: live CPU works again; Wings' system endpoint v2 reports cores as cpu_threads, which the overview never read.
 * Two-step verification setup: the QR code had no quiet zone, so on a dark theme the card around it made it
   unscannable; it now has a white border of its own. Every request for the setup also made a new secret, so reopening
   the dialog or a refetch silently replaced the secret already scanned or typed in and its codes were rejected; the
