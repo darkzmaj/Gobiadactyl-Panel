@@ -13,6 +13,9 @@ Based on Pterodactyl `v2.0.0-beta.4` (security release).
 * The container image builds on Alpine 3.24 (nginx 1.30.7).
 
 ### Added
+* Admin overview: every RAM and Storage card (all nodes and each node) shows four numbers against what the machine really has,
+  not the size configured in the panel: Usable (RAM from Wings; storage = data disk minus what the system already uses),
+  Safe to allocate (keeping the reserve free), Allocated (used / total) and In use now.
 * Admin overview: RAM and Storage cards lead with what is available to allocate, show one bar split into allocated,
   safe reserve and free, and a small badge when the safe reserve is on; the Instances card is gone. Node cards show the
   machine's real RAM and disk (Wings v1.13.6-gobia.2 reports the data disk) next to what is allocated and safe to
