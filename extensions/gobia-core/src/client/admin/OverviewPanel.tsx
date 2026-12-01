@@ -116,15 +116,15 @@ function SplitBar({
 
     return (
         <div
-            className={'gb-split'}
+            className={'gb-capbar'}
             role={'img'}
             aria-label={`${label}: ${Math.round(used)}% allocated${reserved ? `, ${Math.round(kept)}% reserved` : ''}`}
         >
             <span
-                className={'gb-split-used' + (used >= 90 ? ' crit' : used >= 75 ? ' warn' : '')}
+                className={'gb-capbar-used' + (used >= 90 ? ' crit' : used >= 75 ? ' warn' : '')}
                 style={{ width: `${used}%` }}
             />
-            {reserved > 0 && <span className={'gb-split-reserve'} style={{ width: `${kept}%` }} />}
+            {reserved > 0 && <span className={'gb-capbar-reserve'} style={{ width: `${kept}%` }} />}
         </div>
     );
 }
