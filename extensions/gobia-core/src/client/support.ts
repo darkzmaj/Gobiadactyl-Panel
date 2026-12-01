@@ -12,8 +12,6 @@ export const SUPPORT_DEFAULTS = {
     discordLabel: 'Discord',
     // The owner's redirect to the current invite, so a new invite never needs a release.
     discordUrl: 'https://darkzmaj.eu/discord',
-    siteLabel: 'Gobiadactyl on darkzmaj.eu',
-    siteUrl: 'https://darkzmaj.eu/projects/gobia-panel/',
     docsLabel: 'Documentation',
     docsUrl: 'https://darkzmaj.eu/docs/gobia-panel/overview/',
 } as const;
@@ -25,8 +23,6 @@ export const SUPPORT_SETTINGS = [
     'support_credits',
     'support_discord_label',
     'support_discord_url',
-    'support_site_label',
-    'support_site_url',
     'support_docs_label',
     'support_docs_url',
 ] as const;
@@ -59,8 +55,6 @@ export function parseSupportSettings(config: ExtensionConfig): SupportSettings {
             credits: text(config.support_credits) || d.credits,
             discordLabel: text(config.support_discord_label) || d.discordLabel,
             discordUrl: link(config.support_discord_url, d.discordUrl),
-            siteLabel: text(config.support_site_label) || d.siteLabel,
-            siteUrl: link(config.support_site_url, d.siteUrl),
             docsLabel: text(config.support_docs_label) || d.docsLabel,
             docsUrl: link(config.support_docs_url, d.docsUrl),
         },
