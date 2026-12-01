@@ -80,6 +80,14 @@ const CARDS: Array<{ key: keyof Totals; label: string; icon: LucideIcon; to: str
     { key: 'mounts', label: 'Mounts', icon: FolderTree, to: '/panel/mounts', note: () => 'shared mounts' },
 ];
 
+/** "24.5 / 49.8 GiB", or "512 MiB / 6.84 GiB" when the units differ. */
+export function pair(part: number, whole: number): string {
+    const [a, unitA] = formatBytes(part).split(' ');
+    const [b, unitB] = formatBytes(whole).split(' ');
+
+    return unitA === unitB ? `${a} / ${b} ${unitB}` : `${formatBytes(part)} / ${formatBytes(whole)}`;
+}
+
 const share = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, (part / whole) * 100)) : 0);
 
 /** What is promised to instances, the reserve kept free, and what can still be handed out, as bytes. */
@@ -87,6 +95,18 @@ export function capacity(total: number, allocated: number, reservePercent: numbe
     const reserved = enforced ? Math.ceil((total * reservePercent) / 100) : 0;
 
     return { total, allocated, reserved, available: Math.max(0, total - reserved - allocated) };
+}
+
+/**
+ * What a node really has for instances. RAM: the machine's memory. Storage: the data disk minus what the system and other
+ * files already take on it (disk used minus the instances' own usage). The configured panel size only when Wings did
+ * not report the machine.
+ */
+export function usableOf(resource: Resource & { host_total?: number | null; host_used?: number | null }): number {
+    if (!resource.host_total) return resource.total;
+    const other = resource.host_used ? Math.max(0, resource.host_used - (resource.used ?? 0)) : 0;
+
+    return Math.max(0, resource.host_total - other);
 }
 
 /** One bar split into allocated, reserve and free. */
@@ -128,15 +148,45 @@ function ReserveBadge({ percent }: { percent: number }) {
     );
 }
 
+/**
+ * The four numbers that matter, all against what the machine really has (Wings' report), not the size the node is
+ * configured to advertise in the panel; that size is only the fallback while a node does not report.
+ */
+function Facts({ c, used, measured }: { c: ReturnType<typeof capacity>; used: string; measured: boolean }) {
+    return (
+        <dl className={'gb-res-facts'}>
+            <div>
+                <dt>Usable{measured ? '' : ' (panel limit, node not reporting)'}</dt>
+                <dd>{formatBytes(c.total)}</dd>
+            </div>
+            <div>
+                <dt>Safe to allocate{c.reserved > 0 ? ` (keeps ${formatBytes(c.reserved)} free)` : ''}</dt>
+                <dd>{formatBytes(c.available)}</dd>
+            </div>
+            <div>
+                <dt>Allocated</dt>
+                <dd>{pair(c.allocated, c.total)}</dd>
+            </div>
+            <div>
+                <dt>In use now</dt>
+                <dd>{used}</dd>
+            </div>
+        </dl>
+    );
+}
+
 function ResourceCard(props: {
     title: string;
     icon: LucideIcon;
-    resource: Resource;
+    usable: number;
+    measured: boolean;
+    allocated: number;
+    used: number | null;
     reservePercent: number;
     enforced: boolean;
 }) {
-    const { title, icon: Icon, resource, reservePercent, enforced } = props;
-    const c = capacity(resource.total, resource.allocated, reservePercent, enforced);
+    const { title, icon: Icon, reservePercent, enforced } = props;
+    const c = capacity(props.usable, props.allocated, reservePercent, enforced);
 
     return (
         <div className={'gb-res'}>
@@ -148,20 +198,13 @@ function ResourceCard(props: {
                 {enforced && reservePercent > 0 && <ReserveBadge percent={reservePercent} />}
             </div>
             <div className={'gb-res-value'}>{formatBytes(c.available)}</div>
-            <div className={'gb-res-caption'}>available to allocate</div>
+            <div className={'gb-res-caption'}>safe to allocate</div>
             <SplitBar allocated={c.allocated} reserved={c.reserved} total={c.total} label={title} />
-            <dl className={'gb-res-facts'}>
-                <div>
-                    <dt>Allocated</dt>
-                    <dd>
-                        {formatBytes(c.allocated)} of {formatBytes(c.total)}
-                    </dd>
-                </div>
-                <div>
-                    <dt>In use now</dt>
-                    <dd>{resource.used === null ? 'unavailable' : formatBytes(resource.used)}</dd>
-                </div>
-            </dl>
+            <Facts
+                c={c}
+                used={props.used === null ? 'unavailable' : formatBytes(props.used)}
+                measured={props.measured}
+            />
         </div>
     );
 }
@@ -205,14 +248,14 @@ function CpuCard({
 function NodeResource(props: {
     title: string;
     icon: LucideIcon;
-    resource: Resource;
-    host: string | null;
+    resource: Resource & { host_total?: number | null; host_used?: number | null };
     live: string;
     reservePercent: number;
     enforced: boolean;
 }) {
     const { title, icon: Icon, resource, reservePercent, enforced } = props;
-    const c = capacity(resource.total, resource.allocated, reservePercent, enforced);
+    const usable = usableOf(resource);
+    const c = capacity(usable, resource.allocated, reservePercent, enforced);
 
     return (
         <div className={'gb-node-res'}>
@@ -221,27 +264,9 @@ function NodeResource(props: {
                     <Icon aria-hidden />
                     {title}
                 </span>
-                <span>
-                    <strong>{formatBytes(c.available)}</strong> safe to allocate
-                </span>
             </div>
             <SplitBar allocated={c.allocated} reserved={c.reserved} total={c.total} label={`${title} allocated`} />
-            <dl className={'gb-res-facts'}>
-                <div>
-                    <dt>Allocated</dt>
-                    <dd>
-                        {formatBytes(c.allocated)} of {formatBytes(c.total)}
-                    </dd>
-                </div>
-                <div>
-                    <dt>Machine</dt>
-                    <dd>{props.host ?? 'unknown'}</dd>
-                </div>
-                <div>
-                    <dt>In use now</dt>
-                    <dd>{props.live}</dd>
-                </div>
-            </dl>
+            <Facts c={c} used={props.live} measured={!!resource.host_total} />
         </div>
     );
 }
@@ -249,10 +274,6 @@ function NodeResource(props: {
 function NodeCard({ node, reservePercent, enforced }: { node: NodeRow; reservePercent: number; enforced: boolean }) {
     const offline = node.status === 'offline';
     const live = (used: number | null) => (offline ? 'offline' : used === null ? 'unavailable' : formatBytes(used));
-    const ramHost = node.ram.host_total ? formatBytes(node.ram.host_total) : null;
-    const diskHost = node.storage.host_total
-        ? `${formatBytes(node.storage.host_total)}${node.storage.host_used ? `, ${formatBytes(node.storage.host_used)} used` : ''}`
-        : null;
     const tone =
         node.status === 'online'
             ? 'gb-badge-success'
@@ -305,7 +326,6 @@ function NodeCard({ node, reservePercent, enforced }: { node: NodeRow; reservePe
                 title={'RAM'}
                 icon={MemoryStick}
                 resource={node.ram}
-                host={ramHost}
                 live={live(node.ram.used)}
                 reservePercent={reservePercent}
                 enforced={enforced}
@@ -314,7 +334,6 @@ function NodeCard({ node, reservePercent, enforced }: { node: NodeRow; reservePe
                 title={'Storage'}
                 icon={HardDrive}
                 resource={node.storage}
-                host={diskHost}
                 live={live(node.storage.used)}
                 reservePercent={reservePercent}
                 enforced={enforced}
@@ -358,6 +377,9 @@ export default function OverviewPanel() {
     const { allocatable } = data;
     const enforced = allocatable.enabled;
     const reserve = allocatable.reserve_percent;
+    const sum = (pick: (node: NodeRow) => number) => data.nodes.reduce((total, node) => total + pick(node), 0);
+    const measured = (key: 'ram' | 'storage') => data.nodes.every((node) => !!node[key].host_total);
+    const usable = (key: 'ram' | 'storage') => sum((node) => usableOf(node[key]));
     const cores = data.nodes.reduce((sum, node) => sum + (node.cpu.percent === null ? 0 : (node.cpu.cores ?? 0)), 0);
 
     return (
@@ -382,14 +404,20 @@ export default function OverviewPanel() {
                 <ResourceCard
                     title={'RAM'}
                     icon={MemoryStick}
-                    resource={ram}
+                    usable={usable('ram')}
+                    measured={measured('ram')}
+                    allocated={ram.allocated}
+                    used={ram.used}
                     reservePercent={reserve}
                     enforced={enforced}
                 />
                 <ResourceCard
                     title={'Storage'}
                     icon={HardDrive}
-                    resource={storage}
+                    usable={usable('storage')}
+                    measured={measured('storage')}
+                    allocated={storage.allocated}
+                    used={storage.used}
                     reservePercent={reserve}
                     enforced={enforced}
                 />
