@@ -6,7 +6,11 @@ the upstream commit it is based on.
 
 ## 2.1.5 (unreleased)
 
-Based on Pterodactyl `2.0-develop` at `3d93cd07d`.
+Based on Pterodactyl `v2.0.0-beta.4` (security release).
+
+### Security
+* Pterodactyl v2.0.0-beta.4: statements run against database hosts quote names and passwords correctly.
+* The container image builds on Alpine 3.24 (nginx 1.30.7).
 
 ### Added
 * Admin, System, Support: what the panel is, who made it, the running version and its Pterodactyl base, and three buttons
