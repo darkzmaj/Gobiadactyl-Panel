@@ -2,3 +2,98 @@
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(gb);
 @import '../../../../packages/sdk/theme.css';
 @source './**/*.{ts,tsx}';
+
+/* Account, Appearance (AppearanceScreen.tsx). */
+.gb-section-sub {
+    margin: 0 0 16px;
+}
+.gb-option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.gb-option-list .gb-option {
+    margin: 0;
+    min-height: 64px;
+}
+.gb-option-list .gb-option span span {
+    display: block;
+    margin-top: 2px;
+}
+.gb-option-check {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--gb-primary);
+}
+.gb-color-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.gb-color-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.gb-color-field legend {
+    padding: 0;
+    color: var(--gb-text-strong);
+    font-weight: 600;
+    font-size: 15px;
+}
+.gb-color-field .gb-hint {
+    margin: 2px 0 12px;
+}
+.gb-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.gb-swatch {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--gb-border);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: transform var(--gb-duration);
+}
+.gb-swatch:hover {
+    transform: scale(1.08);
+}
+.gb-swatch[aria-pressed=true] {
+    outline: 2px solid var(--gb-primary);
+    outline-offset: 3px;
+}
+.gb-color-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+.gb-color-custom input[type=color] {
+    width: 44px;
+    height: var(--gb-control-h);
+    flex: none;
+    padding: 3px;
+    border: 1px solid var(--gb-border);
+    border-radius: var(--gb-radius-sm);
+    background: var(--gb-bg);
+    cursor: pointer;
+}
+.gb-color-custom .gb-input {
+    max-width: 160px;
+    font-family: var(--gb-font-mono);
+}
+.gb-color-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gb-border-muted);
+}

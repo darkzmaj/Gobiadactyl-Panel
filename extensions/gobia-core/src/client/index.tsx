@@ -5,12 +5,14 @@ import DatabaseBackupCard from './databases/DatabaseBackupCard';
 import ProfileSync from './ProfileSync';
 import { restoreFileEditor } from './appearance';
 import { applyLogo } from './branding';
+import { restorePalette } from './palette';
 import { parseSupportSettings, rememberSupportSettings } from './support';
 
 export default definePterodactylExtension({
     setup({ screens, slots, views, config }) {
         applyLogo(String(config.logo ?? ''));
         restoreFileEditor();
+        restorePalette();
         // The console prompt the administrator chose (Admin, Extensions, Gobia Core, Branding); the panel's console reads it.
         document.documentElement.dataset.gobiaConsolePrompt = String(config.console_prompt ?? '');
         // Admin, System, Support: its texts, and whether the theme's admin menu shows it.

@@ -1,8 +1,9 @@
 {
-    "gobia_version": "2.1.5-beta.7",
+    "gobia_version": "2.1.5-beta.8",
     "pterodactyl_base": {
         "branch": "2.0-develop",
-        "commit": "3d93cd07d605529a399438d32aa7a08a3e038d02"
+        "commit": "6dde33e699556ace0e714404d17078b0fce8e8fa",
+        "version": "2.0.0-beta.4"
     },
     "min_upgrade_from": null,
     "php": ">=8.3 <8.6",
