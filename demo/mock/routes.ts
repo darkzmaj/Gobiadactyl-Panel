@@ -250,13 +250,13 @@ function overview() {
             name: node.name,
             location: node.location,
             fqdn: node.fqdn,
-            version: '1.12.1',
+            version: '1.13.6-gobia.2',
             allocations: { used: on.reduce((sum, s) => sum + s.allocations.length, 0), total: 200 },
             status: 'online' as const,
             instances: on.length,
             instances_running: on.filter((s) => s.state === 'running').length,
-            ram: { total: node.memory * 1048576, allocated: on.reduce((sum, s) => sum + s.limits.memory, 0) * 1048576, used: used + 2.1 * 1073741824 },
-            storage: { total: node.disk * 1048576, allocated: on.reduce((sum, s) => sum + s.limits.disk, 0) * 1048576, used: on.reduce((sum, s) => sum + s.load.disk, 0) * 1048576 + 24 * 1073741824 },
+            ram: { total: node.memory * 1048576, usable: node.memory * 1048576, allocated: on.reduce((sum, s) => sum + s.limits.memory, 0) * 1048576, used: used + 2.1 * 1073741824 },
+            storage: { total: node.disk * 1048576, usable: node.disk * 1048576, allocated: on.reduce((sum, s) => sum + s.limits.disk, 0) * 1048576, used: on.reduce((sum, s) => sum + s.load.disk, 0) * 1048576 + 24 * 1073741824 },
             cpu: { percent: node.cpu, cores: node.cores },
         };
     });
@@ -268,8 +268,8 @@ function overview() {
     return ok({
         totals: { users: PEOPLE.length + 1, administrators: 2, nodes: NODES.length, instances: servers.length, databases: 3, locations: 3, mounts: 1, templates: 4 },
         resources: {
-            ram: { total: sum((r) => r.ram.total), allocated: sum((r) => r.ram.allocated), used: sum((r) => r.ram.used) },
-            storage: { total: sum((r) => r.storage.total), allocated: sum((r) => r.storage.allocated), used: sum((r) => r.storage.used) },
+            ram: { total: sum((r) => r.ram.total), usable: sum((r) => r.ram.usable), allocated: sum((r) => r.ram.allocated), used: sum((r) => r.ram.used) },
+            storage: { total: sum((r) => r.storage.total), usable: sum((r) => r.storage.usable), allocated: sum((r) => r.storage.allocated), used: sum((r) => r.storage.used) },
             cpu: { percent: Math.round(sum((r) => r.cpu.percent * r.cpu.cores) / sum((r) => r.cpu.cores)), nodes_reporting: NODES.length },
             instances: { total: servers.length, running: servers.filter((s) => s.state === 'running').length },
             nodes: { total: NODES.length, online: NODES.length, maintenance: 0, offline: 0 },
@@ -498,6 +498,15 @@ const routes: Route[] = [
         if (file_editor) localStorage.setItem('gobia-demo:file-editor', file_editor);
         return ok(profile());
     }],
+    ['PUT', re(`${GC}/profile/colors`), (r) => {
+        const { background_color, accent_color } = body<{ background_color: string | null; accent_color: string | null }>(r);
+        const valid = (v: string | null) => v === null || /^#[0-9a-f]{6}$/i.test(v);
+        if (!valid(background_color) || !valid(accent_color)) return fail(422, 'Colours must be #rrggbb.');
+        const keep = (key: string, v: string | null) => (v ? localStorage.setItem(key, v.toLowerCase()) : localStorage.removeItem(key));
+        keep('gobia-demo:background', background_color);
+        keep('gobia-demo:accent', accent_color);
+        return ok(profile());
+    }],
     ['PUT', re(`${GC}/profile/username`), () => fail(400, 'The demo account keeps its name.')],
     ['POST', re(`${GC}/profile/avatar`), () => fail(400, 'Avatar uploads are turned off in the demo.')],
     ['GET', re(`${GC}/access`), access],
@@ -523,7 +532,7 @@ const routes: Route[] = [
     ['POST', re('/api/admin/extensions/(?<ext>[a-z0-9-]+)/(enable|disable)'), () => fail(400, 'Extensions stay enabled in the demo.')],
     ['GET', re('/api/admin/extensions/gobia-core/overview'), overview],
     ['GET', re('/api/admin/languages'), () => ok({ en: 'English', de: 'German', fr: 'French', sl: 'Slovenian' })],
-    ['GET', re('/api/admin/version'), () => ok({ current: VERSION, latest: VERSION, is_latest: true, daemon: '1.12.1', discord: 'https://discord.gg/example', donations: 'https://example.com/donate' })],
+    ['GET', re('/api/admin/version'), () => ok({ current: VERSION, latest: VERSION, is_latest: true, daemon: '1.13.6-gobia.2', discord: 'https://discord.gg/example', donations: 'https://example.com/donate' })],
     ['GET', re('/api/admin/settings'), () =>
         ok({
             general: { 'app:name': 'Gobia Panel', 'app:logo': null, 'pterodactyl:auth:2fa_required': 0, 'pterodactyl:client_features:avatars:enabled': false, 'app:locale': 'en' },
@@ -531,7 +540,7 @@ const routes: Route[] = [
             advanced: { 'recaptcha:enabled': false, 'recaptcha:secret_key': '', 'recaptcha:website_key': '', 'pterodactyl:guzzle:timeout': 15, 'pterodactyl:guzzle:connect_timeout': 5, 'pterodactyl:client_features:allocations:enabled': true, 'pterodactyl:client_features:allocations:range_start': 25565, 'pterodactyl:client_features:allocations:range_end': 25600 },
             meta: { load_environment_only: false, show_recaptcha_warning: false },
         })],
-    ['GET', re('/api/admin/nodes/\\d+/system-information'), () => ok({ architecture: 'amd64', cpu_count: 16, kernel_version: '6.8.0-49-generic', os: 'linux', version: '1.12.1' })],
+    ['GET', re('/api/admin/nodes/\\d+/system-information'), () => ok({ architecture: 'amd64', cpu_count: 16, kernel_version: '6.8.0-49-generic', os: 'linux', version: '1.13.6-gobia.2' })],
     ['GET', re('/api/admin/nodes/\\d+/utilization'), () =>
         ok({ disk: { value: '312.4 GiB', max: '1000 GiB', percent: 31, css: 'bg-green-500' }, memory: { value: '24.1 GiB', max: '64 GiB', percent: 38, css: 'bg-green-500' } })],
     ['GET', re('/api/admin/extensions/gobia-core/compatibility'), () =>
@@ -570,6 +579,8 @@ function profile() {
     return {
         theme: localStorage.getItem('gobia-demo:scheme') ?? 'system',
         file_editor: localStorage.getItem('gobia-demo:file-editor') ?? 'gobia',
+        background_color: localStorage.getItem('gobia-demo:background'),
+        accent_color: localStorage.getItem('gobia-demo:accent'),
         avatar_url: null,
         username: USER.username,
     };
