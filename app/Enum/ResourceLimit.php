@@ -64,7 +64,8 @@ enum ResourceLimit
             self::Database => Limit::perMinute(2),
             self::FilePull => Limit::perMinutes(10, 5),
             self::Subuser => Limit::perMinutes(15, 10),
-            self::Websocket => Limit::perMinute(5),
+            // Gobia: configurable (http.rate_limit.websocket, default 30; upstream 5).
+            self::Websocket => Limit::perMinute(max(1, config()->integer('http.rate_limit.websocket', 30))),
             default => Limit::perMinute(2),
         };
     }

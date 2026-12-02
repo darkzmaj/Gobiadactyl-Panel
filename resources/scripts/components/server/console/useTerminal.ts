@@ -45,9 +45,16 @@ const buildTerminalStyle = (): Pick<ITerminalOptions, 'fontFamily' | 'fontSize' 
     const theme: ITheme = {};
 
     for (const slot of getObjectKeys(TERMINAL_COLOR_VARS)) {
-        probe.style.color = `var(${TERMINAL_COLOR_VARS[slot]})`;
+        // A fresh element per slot: Chrome 158 kept the first computed color of a reused probe, so every
+        // slot came back as the background and the console text was invisible.
+        const colorProbe = document.createElement('span');
+
+        colorProbe.style.cssText = probe.style.cssText;
+        colorProbe.style.color = `var(${TERMINAL_COLOR_VARS[slot]})`;
+        document.body.appendChild(colorProbe);
         // Ghostty parses only hex and rgb(a), so a token in oklch() or any other syntax is converted.
-        theme[slot] = toRgbColor(getComputedStyle(probe).color);
+        theme[slot] = toRgbColor(getComputedStyle(colorProbe).color);
+        colorProbe.remove();
     }
 
     const computedStyle = getComputedStyle(probe);

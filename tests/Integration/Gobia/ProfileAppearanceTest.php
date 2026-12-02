@@ -49,3 +49,23 @@ test('deleting a user removes their profile row', function (): void {
     $user->delete();
     expect(\Illuminate\Support\Facades\DB::table('gobia_user_profiles')->where('user_id', $user->id)->exists())->toBeFalse();
 });
+
+test('colours default to the theme, are stored per user and reset with null', function (): void {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $this->actingAs($a)->getJson(PROFILE)->assertJsonPath('background_color', null)->assertJsonPath('accent_color', null);
+    $this->actingAs($a)->putJson(PROFILE.'/colors', ['background_color' => '#1A1025', 'accent_color' => '#a855f7'])
+        ->assertOk()->assertJsonPath('background_color', '#1a1025')->assertJsonPath('accent_color', '#a855f7');
+    $this->actingAs($b)->getJson(PROFILE)->assertJsonPath('accent_color', null);
+    $this->actingAs($a)->putJson(PROFILE.'/colors', ['background_color' => null, 'accent_color' => null])->assertOk()
+        ->assertJsonPath('background_color', null)->assertJsonPath('accent_color', null);
+});
+
+test('invalid colours are rejected', function (): void {
+    $user = User::factory()->create();
+    foreach (['red', '#fff', '#12345g', '#123456;}', ['#123456']] as $value) {
+        $this->actingAs($user)->putJson(PROFILE.'/colors', ['background_color' => $value, 'accent_color' => null])->assertUnprocessable();
+    }
+    $this->actingAs($user)->putJson(PROFILE.'/colors', ['accent_color' => '#123456'])->assertUnprocessable();
+    $this->actingAs($user)->getJson(PROFILE)->assertJsonPath('background_color', null);
+});

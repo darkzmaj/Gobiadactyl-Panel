@@ -113,7 +113,7 @@ export interface Options {
     }[];
     nodes: { id: number; name: string; location_id: number }[];
     locations: { id: number; short: string }[];
-    servers: { uuid: string; name: string }[];
+    servers: { id: number; uuid: string; name: string; egg_id: number }[];
     users: { id: number; username: string; email: string }[];
 }
 

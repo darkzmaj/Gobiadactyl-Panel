@@ -75,3 +75,19 @@ test('the page head carries the configured favicon', function (): void {
     $html = $this->get('/auth/login')->assertOk()->getContent();
     expect($html)->toContain('/gobia/img/favicon-32.png');
 });
+
+test('the Support page texts and links can be changed, must be http links, and reset to the defaults', function (): void {
+    $url = '/api/admin/extensions/gobia-core/settings';
+    $this->actingAs(User::factory()->create(['root_admin' => true]));
+
+    $this->patchJson($url, ['settings' => ['support_discord_url' => 'javascript:alert(1)']])->assertUnprocessable();
+    $this->patchJson($url, ['settings' => ['support_show' => false, 'support_title' => 'My Panel', 'support_discord_url' => 'https://discord.gg/example']])->assertOk();
+
+    $settings = app(\Pterodactyl\Services\Extensions\ExtensionRepository::class)->settings('gobia-core');
+    expect($settings->get('support_show'))->toBeFalse();
+    expect($settings->get('support_title'))->toBe('My Panel');
+
+    // "Reset to default" clears them: empty means the shipped text again.
+    $this->patchJson($url, ['settings' => ['support_title' => null, 'support_discord_url' => null]])->assertOk();
+    expect($settings->get('support_title'))->toBeNull();
+});

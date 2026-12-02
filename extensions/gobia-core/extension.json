@@ -57,6 +57,16 @@
                     "icon": "refresh-cw",
                     "order": 90
                 }
+            },
+            {
+                "id": "support",
+                "area": "admin",
+                "path": "support",
+                "nav": {
+                    "label": "Support",
+                    "icon": "life-buoy",
+                    "order": 95
+                }
             }
         ],
         "views": [

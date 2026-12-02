@@ -46,6 +46,7 @@ class GobiaCoreProvider extends ExtensionProvider
     public function register(): void
     {
         $this->mergeConfigFrom($this->extensionPath('config', 'gobia_updater.php'), 'gobia_updater');
+        $this->mergeConfigFrom($this->extensionPath('config', 'gobia_core.php'), 'gobia_core');
 
         $this->app->singleton(RunStore::class, fn (): RunStore => new RunStore((string) config('gobia_updater.state_path')));
         $this->app->singleton(ProcessRunner::class);
@@ -123,6 +124,22 @@ class GobiaCoreProvider extends ExtensionProvider
                 ->help('Times in the panel (activity, schedules, backups, updates) are shown in this zone, and schedules run at its local time across daylight saving changes. Empty: every person sees their browser\'s own time zone and schedules use the server time zone.')
                 ->tab('Time')
                 ->field('select', array_map(fn (string $zone): array => ['value' => $zone, 'label' => str_replace('_', ' ', $zone)], DateTimeZone::listIdentifiers())),
+            ExtensionSettingDefinition::make('rate_limit_client', 'rate_limit_client', null, ['nullable', 'integer', 'min:60', 'max:100000'])
+                ->label('Requests per minute (people)')
+                ->help('How many API requests one person may make per minute while using the panel: pages, the file manager and live status all count. Empty uses the default (720). Sign-in, two-step verification, password resets and Access grants keep their own strict limits.')
+                ->tab('Limits')
+                ->field('number'),
+            ExtensionSettingDefinition::make('rate_limit_admin', 'rate_limit_admin', null, ['nullable', 'integer', 'min:60', 'max:100000'])
+                ->label('Requests per minute (administration)')
+                ->help('The same for the admin area. Empty uses the default (720).')
+                ->tab('Limits')
+                ->field('number'),
+            ExtensionSettingDefinition::make('rate_limit_websocket', 'rate_limit_websocket', null, ['nullable', 'integer', 'min:5', 'max:1000'])
+                ->label('Console connections per minute (per instance)')
+                ->help('How often an instance\'s console may fetch new connection credentials per minute: every open tab and every reconnect asks once. Empty uses the default (30).')
+                ->tab('Limits')
+                ->field('number'),
+            ...$this->supportSettings(),
             ExtensionSettingDefinition::make(ResourceGuard::ENABLED, ResourceGuard::ENABLED, false, ['boolean'])
                 ->label('Resource protector')
                 ->help('Refuse to create or grow an instance when the memory or storage allocated across all nodes would eat into the reserve below.')
@@ -141,6 +158,13 @@ class GobiaCoreProvider extends ExtensionProvider
         if (is_string($zone) && in_array($zone, DateTimeZone::listIdentifiers(), true)) {
             config(['app.display_timezone' => $zone]);
         }
+        // Limits chosen in the panel replace the configured defaults; the core limiters read them per request.
+        foreach (['rate_limit_client' => 'client', 'rate_limit_admin' => 'admin', 'rate_limit_websocket' => 'websocket'] as $setting => $key) {
+            $limit = rescue(fn () => $definition->get($setting), report: false);
+            if (is_numeric($limit) && (int) $limit > 0) {
+                config(["http.rate_limit.{$key}" => (int) $limit]);
+            }
+        }
         // Every icon element the panel would render is replaced, so no Pterodactyl icon is left in the page head
         // (upstream skips its own default for each element an extension registers).
         $this->registerHeadTags(function () use ($definition): array {
@@ -155,6 +179,37 @@ class GobiaCoreProvider extends ExtensionProvider
                 ['tag' => 'meta', 'name' => 'msapplication-config', 'content' => '/gobia/browserconfig.xml'],
             ];
         });
+    }
+
+    /**
+     * Admin, System, Support: about the panel, its makers and where to get help. Every text and link can be changed or
+     * left empty for the shipped default (the page's "Reset to default" clears them), and the page can be hidden.
+     *
+     * @return list<ExtensionSettingDefinition>
+     */
+    private function supportSettings(): array
+    {
+        $text = fn (string $key, string $label, string $help, int $max = 191): ExtensionSettingDefinition => ExtensionSettingDefinition::make($key, $key, null, ['nullable', 'string', 'max:'.$max])
+            ->label($label)->help($help.' Leave empty for the default.')->tab('Support')->frontend();
+        $link = fn (string $key, string $label): ExtensionSettingDefinition => ExtensionSettingDefinition::make($key, $key, null, ['nullable', 'string', 'max:255', 'url:https,http'])
+            ->label($label)->help('An https:// address. Leave empty for the default.')->tab('Support')->frontend();
+
+        return [
+            ExtensionSettingDefinition::make('support_show', 'support_show', true, ['boolean'])
+                ->label('Show the Support page')
+                ->help('Admin, System, Support: about this panel and where to get help.')
+                ->tab('Support')
+                ->field('toggle')
+                ->frontend(),
+            $text('support_title', 'Title', 'The name shown at the top of the page.'),
+            ExtensionSettingDefinition::make('support_description', 'support_description', '', ['nullable', 'string', 'max:2000'])
+                ->label('Description')->help('What this panel is. Leave empty for the default.')->tab('Support')->textarea(2000)->frontend(),
+            $text('support_credits', 'Made by', 'Who made and maintains it.', 500),
+            $text('support_discord_label', 'First button', 'The label of the Discord button.', 60),
+            $link('support_discord_url', 'First button link'),
+            $text('support_docs_label', 'Second button', 'The label of the documentation button.', 60),
+            $link('support_docs_url', 'Second button link'),
+        ];
     }
 
     /** A file setting reads as the public URL of its upload, or the default while nothing is uploaded. */
