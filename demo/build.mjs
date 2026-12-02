@@ -89,7 +89,10 @@ const runtime = {
 const importMap = { imports: Object.fromEntries(Object.entries(runtime).map(([name, key]) => [name, asset(key)])) };
 const main = manifest['resources/scripts/index.tsx'];
 const manifestOf = (id) => JSON.parse(readFileSync(join(root, 'extensions', id, 'extension.json'), 'utf8'));
-const entryUrl = (id) => `/assets/extensions/${id}/client.js`;
+// Extension files keep fixed names, so a content hash in the link keeps a browser from mixing an old cached
+// client.js with a new manifest (an extension whose screens do not match its manifest fails to boot).
+const fileVersion = (file) => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10);
+const entryUrl = (id) => `/assets/extensions/${id}/client.js?v=${fileVersion(join(out, 'assets', 'extensions', id, 'client.js'))}`;
 
 // window.SiteConfiguration as AssetComposer renders it for a signed-in user; config.js adds the user after sign-in.
 const theme = manifestOf('gobia-theme');
@@ -163,7 +166,7 @@ const html = `<!DOCTYPE html>
         <script src="/demo/mock.js?v=${mockVersion}"></script>
         <style id="theme-settings"></style>
         <link rel="stylesheet" href="${asset('resources/scripts/assets/tailwind.css')}">
-        <link rel="stylesheet" href="/assets/extensions/gobia-theme/theme.css">
+        <link rel="stylesheet" href="/assets/extensions/gobia-theme/theme.css?v=${fileVersion(join(out, 'assets', 'extensions', 'gobia-theme', 'theme.css'))}">
         ${(main.css ?? []).map((file) => `<link rel="stylesheet" href="/assets/${file}">`).join('')}
         <link rel="stylesheet" href="/demo/demo.css?v=${cssVersion}">
         <script type="importmap">${importMapJson}</script>
