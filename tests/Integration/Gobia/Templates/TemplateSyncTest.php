@@ -7,11 +7,13 @@ namespace Pterodactyl\Tests\Integration\Gobia\Templates;
 use GobiaTemplates\Jobs\SyncTemplateJob;
 use GobiaTemplates\Models\ServerTemplate;
 use GobiaTemplates\Models\TemplateInstance;
+use GobiaTemplates\Services\TemplateFileStore;
 use GobiaTemplates\Services\TemplateService;
 use GobiaTemplates\Services\TemplateSyncService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Pterodactyl\Models\Egg;
 use Pterodactyl\Models\User;
 use Pterodactyl\Tests\Integration\Gobia\BuildsTemplates;
 use Pterodactyl\Tests\Integration\IntegrationTestCase;
@@ -171,6 +173,43 @@ class TemplateSyncTest extends IntegrationTestCase
 
         $other = $this->makeTemplate(['name' => 'Other sync template']);
         $this->postJson(self::ADMIN."/templates/{$other->id}/instances/{$instance->uuid}/follow", ['follow' => false])->assertNotFound();
+    }
+
+    public function test_an_existing_server_can_be_adopted_as_a_follower_without_touching_it(): void
+    {
+        [$template, $first] = $this->templateWithRevision();
+        $server = $this->createServerModel();
+        $server->forceFill(['egg_id' => $template->egg_id])->save();
+        $other = $this->createServerModel();
+        $other->forceFill(['egg_id' => Egg::query()->where('id', '!=', $template->egg_id)->value('id')])->save();
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        $url = self::ADMIN."/templates/{$template->id}/instances/adopt";
+
+        $this->postJson($url, ['server' => $server->uuid])->assertCreated()->assertJsonPath('follow', true)->assertJsonPath('revision', $first);
+        $this->assertSame([], $this->calls, 'adopting must not call the node');
+        $instance = TemplateInstance::query()->where('server_id', $server->id)->sole();
+        $this->assertSame(TemplateInstance::STATE_READY, $instance->state);
+        $this->assertSame($first, $instance->synced_revision);
+
+        $this->postJson($url, ['server' => $server->uuid])->assertStatus(400);
+        $this->postJson($url, ['server' => $other->uuid])->assertStatus(400);
+        $this->assertSame(1, TemplateInstance::query()->where('template_id', $template->id)->count());
+
+        // The next revision rolls out to the adopted server like to any follower: only what changed.
+        $second = $this->secondRevision($template);
+        $result = app(TemplateSyncService::class)->rollout($template->refresh());
+        $this->assertSame(1, $result['synced']);
+        $this->assertSame($second, $instance->refresh()->synced_revision);
+    }
+
+    public function test_gina_secret_files_and_extra_patterns_are_never_synced(): void
+    {
+        $store = app(TemplateFileStore::class);
+        foreach (['profile-secret', 'plugins/lp-db-password', 'redis-password', 'forwarding.secret'] as $path) {
+            $this->assertTrue($store->isSecretFile($path), $path);
+        }
+        $this->assertFalse($store->isSecretFile('config.yml'));
+        $this->assertFalse($store->isSecretFile('server-icon.png'));
     }
 
     /** @return array{0: ServerTemplate, 1: int} */

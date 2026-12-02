@@ -66,7 +66,7 @@ test('an unreachable node is reported offline and does not break the overview', 
     $location = Location::factory()->create();
     Node::factory()->for($location)->create(['name' => 'Online', 'memory' => 4096, 'disk' => 10000]);
     Node::factory()->for($location)->create(['name' => 'Dead']);
-    $system = new Response(200, [], json_encode(['version' => '1.0', 'cpu_count' => 4]));
+    $system = new Response(200, [], json_encode(['version' => '1.0', 'system' => ['cpu_threads' => 4, 'memory_bytes' => 8589934592, 'disk_total_bytes' => 107374182400, 'disk_used_bytes' => 10737418240]]));
     $servers = new Response(200, [], json_encode([['state' => 'running', 'utilization' => ['memory_bytes' => 1073741824, 'disk_bytes' => 2147483648, 'cpu_absolute' => 100.0]]]));
     fakeNodes(['Online' => [$system, $servers]]);
 
@@ -75,6 +75,10 @@ test('an unreachable node is reported offline and does not break the overview', 
     expect($nodes['Online']['status'])->toBe('online');
     expect($nodes['Online']['ram']['used'])->toBe(1073741824);
     expect($nodes['Online']['cpu']['percent'])->toEqual(25);
+    expect($nodes['Online']['cpu']['cores'])->toBe(4);
+    expect($nodes['Online']['ram']['host_total'])->toBe(8589934592);
+    expect($nodes['Online']['storage']['host_total'])->toBe(107374182400);
+    expect($nodes['Online']['storage']['host_used'])->toBe(10737418240);
     expect($nodes['Dead']['status'])->toBe('offline');
     expect($nodes['Dead']['ram']['used'])->toBeNull();
     $nodesSummary = $response->json('resources.nodes');

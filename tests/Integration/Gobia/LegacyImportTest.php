@@ -86,7 +86,7 @@ class LegacyImportTest extends IntegrationTestCase
 
         $first = $this->app->make(CoreImporter::class)->run();
         $this->assertSame(1, $first['avatars']);
-        $this->assertNotNull(DB::table('gobia_user_profiles')->where('user_id', $data['user']->id)->value('avatar_file'));
+        $this->assertNotNull(DB::table('users')->where('id', $data['user']->id)->value('avatar'));
 
         $second = $this->app->make(CoreImporter::class)->run();
         foreach (['profiles', 'server order', 'icon colours', 'categories', 'category members', 'avatars'] as $key) {

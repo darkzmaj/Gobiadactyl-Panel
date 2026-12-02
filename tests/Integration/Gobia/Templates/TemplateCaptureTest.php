@@ -75,7 +75,7 @@ class TemplateCaptureTest extends IntegrationTestCase
         $server = $this->createServerModel(['memory' => 1024, 'disk' => 2048]);
         $this->actingAs(User::factory()->create(['root_admin' => true]));
         $servers = $this->getJson('/api/admin/extensions/gobia-templates/options')->assertOk()->json('servers');
-        $this->assertContains(['uuid' => $server->uuid, 'name' => $server->name], $servers);
+        $this->assertContains(['id' => $server->id, 'uuid' => $server->uuid, 'name' => $server->name, 'egg_id' => $server->egg_id], $servers);
 
         $response = $this->postJson(self::URL, ['server' => $server->uuid, 'name' => 'Hub capture', 'exclude' => ['world']])->assertCreated()->json();
 

@@ -2,3 +2,241 @@
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(gb);
 @import '../../../../packages/sdk/theme.css';
 @source './**/*.{ts,tsx}';
+
+/* Account, Appearance (AppearanceScreen.tsx). */
+.gb-section-sub {
+    margin: 0 0 16px;
+}
+.gb-option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.gb-option-list .gb-option {
+    margin: 0;
+    min-height: 64px;
+}
+.gb-option-list .gb-option span span {
+    display: block;
+    margin-top: 2px;
+}
+.gb-option-check {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--gb-primary);
+}
+.gb-color-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.gb-color-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.gb-color-field legend {
+    padding: 0;
+    color: var(--gb-text-strong);
+    font-weight: 600;
+    font-size: 15px;
+}
+.gb-color-field .gb-hint {
+    margin: 2px 0 12px;
+}
+.gb-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.gb-swatch {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--gb-border);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: transform var(--gb-duration);
+}
+.gb-swatch:hover {
+    transform: scale(1.08);
+}
+.gb-swatch[aria-pressed=true] {
+    outline: 2px solid var(--gb-primary);
+    outline-offset: 3px;
+}
+.gb-color-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+.gb-color-custom input[type=color] {
+    width: 44px;
+    height: var(--gb-control-h);
+    flex: none;
+    padding: 3px;
+    border: 1px solid var(--gb-border);
+    border-radius: var(--gb-radius-sm);
+    background: var(--gb-bg);
+    cursor: pointer;
+}
+.gb-color-custom .gb-input {
+    max-width: 160px;
+    font-family: var(--gb-font-mono);
+}
+.gb-color-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gb-border-muted);
+}
+
+/* Admin overview (admin/OverviewPanel.tsx): resource cards, node resources and the activity heading. */
+.gb-res-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.gb-res {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: var(--gb-surface);
+    border: 1px solid var(--gb-border-muted);
+    border-radius: var(--gb-radius-lg);
+    box-shadow: var(--gb-shadow-card);
+}
+.gb-res-head,
+.gb-node-res-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.gb-res-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--gb-text-2);
+    font-size: 13px;
+    font-weight: 600;
+}
+.gb-res-title svg {
+    width: 16px;
+    height: 16px;
+    color: var(--gb-primary);
+}
+.gb-res-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--gb-primary-soft);
+    color: var(--gb-primary);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.gb-res-badge svg {
+    width: 12px;
+    height: 12px;
+}
+.gb-res-value {
+    margin-top: 14px;
+    color: var(--gb-text-strong);
+    font-family: var(--gb-font-display);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+.gb-res-caption {
+    margin: 2px 0 14px;
+    color: var(--gb-text-3);
+    font-size: 13px;
+}
+.gb-capbar {
+    display: flex;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--gb-surface-2);
+}
+.gb-capbar > span {
+    display: block;
+    height: 100%;
+}
+.gb-capbar-used {
+    background: var(--gb-primary);
+}
+.gb-capbar-used.warn {
+    background: rgb(var(--gb-warning));
+}
+.gb-capbar-used.crit {
+    background: rgb(var(--gb-danger));
+}
+.gb-capbar-reserve {
+    background: repeating-linear-gradient(
+        -45deg,
+        rgb(var(--n-500) / 0.45) 0 3px,
+        transparent 3px 6px
+    );
+}
+.gb-res-facts {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 0;
+    font-size: 13px;
+}
+.gb-res-facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.gb-res-facts dt {
+    color: var(--gb-text-3);
+}
+.gb-res-facts dd {
+    margin: 0;
+    color: var(--gb-text);
+    font-weight: 600;
+    text-align: right;
+}
+.gb-node-res {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gb-border-muted);
+}
+.gb-node-res:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.gb-node-res-head {
+    margin-bottom: 8px;
+    color: var(--gb-text-2);
+    font-size: 13px;
+}
+.gb-node-res-head strong {
+    color: var(--gb-text-strong);
+}
+.gb-node-res .gb-res-facts {
+    margin-top: 10px;
+    font-size: 12px;
+}
+.gb-node.is-offline .gb-node-res {
+    opacity: 0.7;
+}
+.gb-overview-activity {
+    margin-top: 32px;
+}
+/* The activity log under the overview: its filters sit on their own row with room above the list. */
+.gb-overview + section[aria-label='Recent Activity'] > div > div:first-child {
+    margin-bottom: 16px;
+}

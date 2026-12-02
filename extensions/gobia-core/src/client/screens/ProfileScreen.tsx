@@ -6,18 +6,29 @@ import { changeUsername, fetchProfile, profileQueryKey, removeAvatar, uploadAvat
 
 export default function ProfileScreen() {
     const queryClient = useQueryClient();
-    const { data: profile } = useQuery({ queryKey: profileQueryKey, queryFn: fetchProfile, staleTime: Infinity });
+    // Read again on every visit: an administrator may have changed the picture in the meantime.
+    const { data: profile } = useQuery({
+        queryKey: profileQueryKey,
+        queryFn: fetchProfile,
+        staleTime: Infinity,
+        refetchOnMount: 'always',
+    });
     const fileInput = useRef<HTMLInputElement>(null);
     const [picked, setPicked] = useState<File | null>(null);
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
 
     const store = (next: GobiaProfile) => queryClient.setQueryData(profileQueryKey, next);
+    // The picture is the panel's own user avatar: refresh it so the top bar, Account and every list show the change at once.
+    const avatarChanged = (next: GobiaProfile) => {
+        store(next);
+        void queryClient.invalidateQueries({ queryKey: ['account', 'current-user'] });
+    };
 
     const upload = useMutation({
         mutationFn: uploadAvatar,
         onSuccess: (next) => {
-            store(next);
+            avatarChanged(next);
             setPicked(null);
             toast.success('Avatar updated.');
         },
@@ -26,7 +37,7 @@ export default function ProfileScreen() {
     const remove = useMutation({
         mutationFn: removeAvatar,
         onSuccess: (next) => {
-            store(next);
+            avatarChanged(next);
             toast.success('Avatar removed.');
         },
         onError: (error: Error) => toast.error(httpErrorToHuman(error)),

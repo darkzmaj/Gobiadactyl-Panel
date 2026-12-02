@@ -16,6 +16,7 @@ use GobiaTemplates\Services\TemplateSftpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
 use Pterodactyl\Exceptions\DisplayException;
@@ -66,7 +67,7 @@ class AdminTemplateController
             'nodes' => Node::query()->orderBy('name')->get(['id', 'name', 'location_id'])->map(fn (Node $node): array => ['id' => $node->id, 'name' => $node->name, 'location_id' => $node->location_id])->all(),
             'locations' => Location::query()->orderBy('short')->get(['id', 'short'])->map(fn (Location $location): array => ['id' => $location->id, 'short' => $location->short])->all(),
             // Plain rows: a Server model with only these columns trips strict mode on its appended attributes.
-            'servers' => Server::query()->orderBy('name')->limit(1000)->toBase()->get(['uuid', 'name'])->map(fn (object $row): array => ['uuid' => (string) $row->uuid, 'name' => (string) $row->name])->all(),
+            'servers' => Server::query()->orderBy('name')->limit(1000)->toBase()->get(['id', 'uuid', 'name', 'egg_id'])->map(fn (object $row): array => ['id' => (int) $row->id, 'uuid' => (string) $row->uuid, 'name' => (string) $row->name, 'egg_id' => (int) $row->egg_id])->all(),
             'users' => User::query()->orderBy('username')->limit(500)->get(['id', 'username', 'email'])->map(fn (User $user): array => ['id' => $user->id, 'username' => $user->username, 'email' => $user->email])->all(),
         ]);
     }
@@ -306,6 +307,38 @@ class AdminTemplateController
         $model->forceFill(['follow' => (bool) $data['follow']])->save();
 
         return new JsonResponse($this->instanceStatusPayload($model));
+    }
+
+    #[Endpoint('Adopt an existing server', 'Records a server that already runs this template\'s egg as a following instance at the current revision. Nothing on the server is reinstalled or changed; the next sync rolls out normally.')]
+    public function instanceAdopt(Request $request, ServerTemplate $template): JsonResponse
+    {
+        $data = $request->validate(['server' => ['required', 'uuid']]);
+        $server = Server::query()->where('uuid', $data['server'])->firstOrFail();
+        if ($template->published_at === null) {
+            throw new DisplayException('Publish this template before adopting servers.');
+        }
+        if ($server->egg_id !== $template->egg_id) {
+            throw new DisplayException('That server runs a different egg than this template.');
+        }
+        if (TemplateInstance::query()->where('server_id', $server->id)->where('state', '!=', TemplateInstance::STATE_FAILED)->exists()) {
+            throw new DisplayException('That server already belongs to a template.');
+        }
+
+        $instance = TemplateInstance::query()->forceCreate([
+            'uuid' => (string) Str::uuid(),
+            'template_id' => $template->id,
+            'template_revision' => $template->revision,
+            'server_id' => $server->id,
+            'owner_id' => $server->owner_id,
+            'node_id' => $server->node_id,
+            'name' => $server->name,
+            'state' => TemplateInstance::STATE_READY,
+            'state_changed_at' => now(),
+            'follow' => true,
+            'synced_revision' => $template->revision,
+        ]);
+
+        return new JsonResponse($this->instanceStatusPayload($instance) + ['name' => $instance->name], 201);
     }
 
     /* ---- SFTP credentials ---- */

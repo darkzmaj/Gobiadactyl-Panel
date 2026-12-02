@@ -31,3 +31,11 @@ export const useBranding = (key: Key): string =>
 /** The panel name to show: the configured one, or Gobia while the panel still carries upstream's default name. */
 export const brandName = (name: string | null | undefined): string =>
     name && name.trim() !== '' && name.trim() !== 'Pterodactyl' ? name.trim() : 'Gobia';
+
+/** Whether gobia-core hid the admin Support page (Gobia Core, Support); re-read on the branding event. */
+export const useSupportHidden = (): boolean =>
+    useSyncExternalStore(
+        subscribe,
+        () => document.documentElement.dataset.gobiaSupport === 'hidden',
+        () => false
+    );

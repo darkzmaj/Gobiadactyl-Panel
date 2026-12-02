@@ -15,6 +15,8 @@ use Pterodactyl\Models\User;
  * @property string|null $avatar_file
  * @property string $theme
  * @property string $file_editor
+ * @property string|null $background_color
+ * @property string|null $accent_color
  * @property list<string>|null $recent_icon_colors
  */
 class UserProfile extends Model
@@ -24,13 +26,16 @@ class UserProfile extends Model
     /** The Gobia workspace, or the legacy file list with the Monaco editor (gobia-files). */
     public const array FILE_EDITORS = ['gobia', 'legacy'];
 
+    /** A colour the person picked: #rrggbb, stored lower case. */
+    public const string COLOR_PATTERN = '/\A#[0-9a-f]{6}\z/';
+
     public $incrementing = false;
 
     protected $table = 'gobia_user_profiles';
 
     protected $primaryKey = 'user_id';
 
-    protected $fillable = ['avatar_file', 'theme', 'file_editor', 'recent_icon_colors'];
+    protected $fillable = ['avatar_file', 'theme', 'file_editor', 'background_color', 'accent_color', 'recent_icon_colors'];
 
     protected $attributes = ['theme' => 'system', 'file_editor' => 'gobia'];
 

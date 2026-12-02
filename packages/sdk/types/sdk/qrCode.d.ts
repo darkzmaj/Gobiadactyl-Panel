@@ -4,5 +4,8 @@ export interface QrCodeProps {
     value: string;
     className?: string;
 }
-/** `value` as a QR code; the renderer loads on first use, with a spinner meanwhile. */
+/**
+ * `value` as a QR code; the renderer loads on first use, with a spinner meanwhile. Black on white (the library's
+ * defaults) with its own 4-module white quiet zone: without it a dark card around the code makes it unscannable.
+ */
 export declare function QrCode({ value, className }: QrCodeProps): ReactElement;

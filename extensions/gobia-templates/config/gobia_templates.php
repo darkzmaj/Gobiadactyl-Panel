@@ -24,13 +24,18 @@ return [
 
     // Files that usually hold secrets (proxy forwarding secrets, environment files). "From a server" does not copy them
     // and following servers never receive them. A pattern with a "/" matches the whole path, otherwise only the file name.
-    'secret_files' => [
+    // GOBIA_TEMPLATE_SECRET_FILES adds more patterns, separated by commas.
+    'secret_files' => array_values(array_unique(array_merge([
         'config/paper-global.yml',
         'forwarding.secret',
         '*.secret',
         '.env',
         '.env.*',
-    ],
+        // GinaNet and GinaLoad keep these secrets in plain files next to config.yml.
+        'profile-secret',
+        'lp-db-password',
+        'redis-password',
+    ], array_filter(array_map('trim', explode(',', (string) env('GOBIA_TEMPLATE_SECRET_FILES', ''))))))),
 
     // Following servers: after a restart a server must report running again within this many seconds, or it is rolled back.
     'sync' => [

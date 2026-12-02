@@ -187,6 +187,27 @@ describe('useTerminal', () => {
         expect(Object.keys(theme)).toHaveLength(22);
     });
 
+    it('reads each colour from its own element, as Chrome keeps the first computed colour of a reused one', async () => {
+        const firstColour = new WeakMap<Element, string>();
+
+        vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+            const token = /^var\((--[\w-]+)\)$/.exec((element as HTMLElement).style.color)?.[1];
+
+            if (!firstColour.has(element)) {
+                firstColour.set(element, token ? (tokens.get(token) ?? '#000001') : '');
+            }
+
+            return { color: firstColour.get(element), fontFamily: 'monospace', fontSize } as CSSStyleDeclaration;
+        });
+        render(<Harness />);
+        await waitFor(() => expect(terminals).toHaveLength(1));
+
+        const theme = terminals[0].options.theme ?? {};
+
+        expect(theme.background).toBe('#1e2430');
+        expect(theme.foreground).toBe('#cccccc');
+    });
+
     it('converts tokens in oklch() and other syntaxes to the hex or rgba() Ghostty parses', async () => {
         // jsdom has no canvas, so this one paints the pixels Chrome paints for these colours.
         const pixels = new Map([
