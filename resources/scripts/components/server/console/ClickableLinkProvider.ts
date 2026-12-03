@@ -32,7 +32,8 @@ export class ClickableLinkProvider implements ILinkProvider {
         return {
             ...link,
             activate: (event) => {
-                if ((event.ctrlKey || event.metaKey) && !this.terminal.hasSelection()) {
+                // One plain left click opens the link; a click that ends a drag-selection does not.
+                if (event.button === 0 && !this.terminal.hasSelection()) {
                     window.open(link.text, '_blank', 'noopener,noreferrer');
                 }
             },

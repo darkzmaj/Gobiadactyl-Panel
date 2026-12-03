@@ -37,16 +37,23 @@ describe('ClickableLinkProvider', () => {
         vi.restoreAllMocks();
     });
 
-    it('opens a web link only on a Ctrl or Cmd click', () => {
+    it('opens a web link on a plain left click, with or without a modifier', () => {
         const [link] = provide(new ClickableLinkProvider(terminal, sourceOf(linkTo('https://example.com/a')))) ?? [];
 
         link.activate(new MouseEvent('click'));
-        expect(window.open).not.toHaveBeenCalled();
+        expect(window.open).toHaveBeenCalledTimes(1);
+        expect(window.open).toHaveBeenCalledWith('https://example.com/a', '_blank', 'noopener,noreferrer');
 
         link.activate(new MouseEvent('click', { ctrlKey: true }));
-        link.activate(new MouseEvent('click', { metaKey: true }));
         expect(window.open).toHaveBeenCalledTimes(2);
-        expect(window.open).toHaveBeenCalledWith('https://example.com/a', '_blank', 'noopener,noreferrer');
+    });
+
+    it('ignores other mouse buttons', () => {
+        const [link] = provide(new ClickableLinkProvider(terminal, sourceOf(linkTo('https://example.com/a')))) ?? [];
+
+        link.activate(new MouseEvent('click', { button: 1 }));
+        link.activate(new MouseEvent('click', { button: 2 }));
+        expect(window.open).not.toHaveBeenCalled();
     });
 
     it('keeps the range of the source link', () => {
@@ -60,7 +67,7 @@ describe('ClickableLinkProvider', () => {
         const [link] = provide(new ClickableLinkProvider(terminal, sourceOf(linkTo('https://example.com')))) ?? [];
 
         selected = true;
-        link.activate(new MouseEvent('click', { ctrlKey: true }));
+        link.activate(new MouseEvent('click'));
 
         expect(window.open).not.toHaveBeenCalled();
     });
