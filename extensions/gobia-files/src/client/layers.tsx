@@ -22,6 +22,18 @@ export function FileManagerLayer(props: ViewProps<'server.files.manager'>) {
 }
 
 /**
+ * The files page. The core lists the folder in the link (#/plugins/x) and shows an error page when that fails, which
+ * it always does for a link to a file. In the Gobia mode the workspace lists folders itself, opens linked files and
+ * reports a missing path, so for a link the page keeps showing it; the root's errors still use the error page.
+ */
+export function FilesPageLayer(props: ViewProps<'page.server.files'>) {
+    const deepLink = window.location.hash.replace(/^#\/*/, '') !== '';
+    const keep = useEditorMode() !== 'legacy' && deepLink && props.model.error !== null;
+
+    return <props.Default model={keep ? { ...props.model, error: null } : props.model} />;
+}
+
+/**
  * The editor page: in the Gobia mode it forwards into the workspace (one editor in the product); in the legacy mode the
  * panel's own editor page stays, with Monaco as its editing surface (`server.files.editor.canvas`).
  */

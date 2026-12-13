@@ -425,6 +425,7 @@ export default function Workspace({ model }: ViewProps<'server.files.manager'>) 
         paneId: 'a',
         permissions: model.permissions,
         treeSource,
+        target: model.directory,
         mobile,
         onNavigate: () => setDrawer(false),
         onFocusPane: () => setFocused('a'),

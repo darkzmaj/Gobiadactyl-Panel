@@ -34,7 +34,7 @@ import {
     type TreeEntry,
 } from './api';
 import ContextMenu, { type MenuItem, type MenuState } from './ContextMenu';
-import { MAX_EDIT_BYTES, basename, dirname, join } from './paths';
+import { MAX_EDIT_BYTES, ancestors, basename, dirname, join } from './paths';
 import { loadTabs, saveTabs, takePendingOpen } from './session';
 import { isDirty, tabsReducer, type Tab, type TabsState } from './tabs';
 import type { FileResult } from './search';
@@ -165,6 +165,8 @@ export interface PaneConfig {
     paneId: 'a' | 'b';
     permissions: FilePermissions;
     treeSource: TreeSource;
+    /** The file or folder the page's link points at (its #hash): revealed on arrival and whenever the link changes. */
+    target?: string;
     mobile: boolean;
     /** Called when a file is opened or created, so a phone's drawer can close. */
     onNavigate?: () => void;
@@ -389,6 +391,46 @@ export function usePane(config: PaneConfig) {
         refreshRestored(latest.current.state);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // A link to a file or folder (…/files#/plugins/x) expands the explorer down to it and selects it; a file also opens.
+    const [scrollTo, setScrollTo] = useState<string | null>(null);
+    const explorerBody = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const target = config.target;
+        if (!target || target === ROOT) return;
+        let stale = false;
+        statFile(uuid, target).then(
+            (entry) => {
+                if (stale) return;
+                if (!entry) {
+                    toast.error(`${target} does not exist on this server.`);
+                    return;
+                }
+                for (const folder of ancestors(entry.directory ? target : dirname(target))) {
+                    latest.current.tree.expand(folder);
+                }
+                setPicked({ paths: [target], primary: target, anchor: target });
+                setScrollTo(target);
+                if (!entry.directory) openFile(entry);
+            },
+            (error) => {
+                if (!stale) toast.error(httpErrorToHuman(error as Error));
+            }
+        );
+        return () => {
+            stale = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [uuid, config.target]);
+    // The linked row exists only once its folder is listed; scroll it into view then.
+    useEffect(() => {
+        if (!scrollTo) return;
+        const rows = explorerBody.current?.querySelectorAll<HTMLElement>('[data-path]') ?? [];
+        const row = [...rows].find((candidate) => candidate.dataset.path === scrollTo);
+        if (!row) return;
+        row.scrollIntoView({ block: 'nearest' });
+        setScrollTo(null);
+    }, [scrollTo, tree.listings]);
 
     // ---- saving --------------------------------------------------------------------------------------------
     // One save runs per file at a time; a save asked for meanwhile runs once more afterwards with the newest text.
@@ -1164,6 +1206,7 @@ export function usePane(config: PaneConfig) {
                     />
                 </div>
                 <div
+                    ref={explorerBody}
                     style={{
                         flex: 1,
                         overflow: 'auto',
