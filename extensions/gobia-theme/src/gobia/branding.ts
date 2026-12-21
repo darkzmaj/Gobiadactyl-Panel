@@ -7,6 +7,8 @@ import { useSyncExternalStore } from 'react';
 export const BRANDING_EVENT = 'gobia:branding';
 export const DEFAULT_LOGO = '/gobia/img/logo-text-240.png';
 export const DEFAULT_LOGO_2X = '/gobia/img/logo-text-480.png';
+export const DEFAULT_LOGO_DARK = '/gobia/img/logo-text-dark-240.png';
+export const DEFAULT_LOGO_DARK_2X = '/gobia/img/logo-text-dark-480.png';
 export const DEFAULT_ICON = '/gobia/img/icon-64.png';
 
 type Key = 'logo' | 'avatar';

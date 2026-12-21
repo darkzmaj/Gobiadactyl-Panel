@@ -41,7 +41,7 @@ import {
     type ViewProps,
     useThemeSettings,
 } from '@pterodactyl/sdk/theme';
-import { DEFAULT_ICON, DEFAULT_LOGO, DEFAULT_LOGO_2X, useBranding, useSupportHidden } from '../gobia/branding';
+import { DEFAULT_ICON, DEFAULT_LOGO, DEFAULT_LOGO_2X, DEFAULT_LOGO_DARK, DEFAULT_LOGO_DARK_2X, useBranding, useSupportHidden } from '../gobia/branding';
 import type { ThemeSettings } from '../theme-types';
 import Footer from './Footer';
 import ServerCard from './ServerCard';
@@ -288,12 +288,14 @@ function Brand({
 
     return (
         <PanelLink destination={destination} className='gb-topbar-brand' aria-label={brand.name}>
-            <img
-                src={uploaded || DEFAULT_LOGO}
-                srcSet={uploaded ? undefined : `${DEFAULT_LOGO} 1x, ${DEFAULT_LOGO_2X} 2x`}
-                alt={brand.name}
-                height={30}
-            />
+            {uploaded ? (
+                <img src={uploaded} alt={brand.name} height={30} />
+            ) : (
+                <>
+                    <img className='gb-only-light' src={DEFAULT_LOGO} srcSet={`${DEFAULT_LOGO} 1x, ${DEFAULT_LOGO_2X} 2x`} alt={brand.name} height={30} />
+                    <img className='gb-only-dark' src={DEFAULT_LOGO_DARK} srcSet={`${DEFAULT_LOGO_DARK} 1x, ${DEFAULT_LOGO_DARK_2X} 2x`} alt={brand.name} height={30} />
+                </>
+            )}
         </PanelLink>
     );
 }
