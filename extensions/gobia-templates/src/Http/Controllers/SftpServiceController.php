@@ -26,6 +26,14 @@ class SftpServiceController
         return $result ? new JsonResponse($result) : new JsonResponse(['error' => 'Authentication failed.'], 401);
     }
 
+    /** Asked periodically by open sessions: 204 while the credential is active, 401 once revoked, expired or deleted. */
+    public function check(Request $request): JsonResponse
+    {
+        $data = $request->validate(['credential' => 'required|integer']);
+
+        return $this->sftp->isActive($data['credential']) ? new JsonResponse([], 204) : new JsonResponse(['error' => 'Credential is no longer active.'], 401);
+    }
+
     public function session(Request $request): JsonResponse
     {
         $data = $request->validate([

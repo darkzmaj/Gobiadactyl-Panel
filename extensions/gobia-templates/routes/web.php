@@ -12,4 +12,5 @@ use Illuminate\Support\Facades\Route;
 Route::middleware([RequireSftpServiceToken::class, 'throttle:600,1'])->withoutMiddleware([PreventRequestForgery::class])->prefix('internal/sftp')->group(function (): void {
     Route::post('/authenticate', [S::class, 'authenticate'])->name('sftp.authenticate');
     Route::post('/session', [S::class, 'session'])->name('sftp.session');
+    Route::post('/check', [S::class, 'check'])->name('sftp.check');
 });

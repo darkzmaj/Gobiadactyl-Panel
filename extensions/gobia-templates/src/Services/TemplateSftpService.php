@@ -113,6 +113,11 @@ class TemplateSftpService
         ];
     }
 
+    public function isActive(int $credentialId): bool
+    {
+        return (bool) TemplateSftpCredential::query()->find($credentialId)?->isActive();
+    }
+
     /**
      * Called when a session ends. Marks the working tree as changed when something was written.
      */

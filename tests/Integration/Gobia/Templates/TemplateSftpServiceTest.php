@@ -158,6 +158,12 @@ class TemplateSftpServiceTest extends HttpTestCase
         $this->postJson('/extensions/gobia-templates/internal/sftp/session', ['credential' => $cred->id, 'files_changed' => 2, 'bytes_written' => 10, 'ip' => '10.0.0.1'], ['Authorization' => 'Bearer '.self::TOKEN])
             ->assertNoContent();
 
+        $check = fn () => $this->postJson('/extensions/gobia-templates/internal/sftp/check', ['credential' => $cred->id], ['Authorization' => 'Bearer '.self::TOKEN]);
+        $this->postJson('/extensions/gobia-templates/internal/sftp/check', ['credential' => $cred->id])->assertForbidden();
+        $check()->assertNoContent();
+        $this->sftp()->revoke($cred);
+        $check()->assertStatus(401);
+
         // With no token configured (or a short, guessable one) the endpoints are closed completely.
         foreach (['', 'short'] as $configured) {
             config(['gobia_templates.sftp.service_token' => $configured]);

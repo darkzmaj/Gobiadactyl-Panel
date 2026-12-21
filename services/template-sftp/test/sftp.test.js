@@ -12,10 +12,12 @@ const { Jail, assertValidName, virtual } = require('../lib/jail');
 const TOKEN = 'x'.repeat(40);
 const UUID_A = '11111111-1111-4111-8111-111111111111';
 const UUID_B = '22222222-2222-4222-8222-222222222222';
+const UUID_C = '33333333-3333-4333-8333-333333333333';
+const UUID_D = '44444444-4444-4444-8444-444444444444';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gobia-sftp-'));
 const storage = path.join(tmp, 'templates');
-for (const uuid of [UUID_A, UUID_B]) fs.mkdirSync(path.join(storage, uuid, 'work'), { recursive: true });
+for (const uuid of [UUID_A, UUID_B, UUID_C, UUID_D]) fs.mkdirSync(path.join(storage, uuid, 'work'), { recursive: true });
 fs.writeFileSync(path.join(storage, UUID_B, 'work', 'secret.txt'), 'other template');
 fs.writeFileSync(path.join(tmp, 'outside.txt'), 'outside');
 
@@ -23,7 +25,11 @@ const limits = { max_file_bytes: 1000, max_total_bytes: 3000, max_files: 5 };
 const accounts = {
     rw: { password: 'rw-pass', body: { credential: 1, template: UUID_A, permission: 'rw', limits } },
     ro: { password: 'ro-pass', body: { credential: 2, template: UUID_A, permission: 'ro', limits } },
+    quota: { password: 'quota-pass', body: { credential: 3, template: UUID_C, permission: 'rw', limits } },
+    revoked: { password: 'revoked-pass', body: { credential: 4, template: UUID_D, permission: 'rw', limits } },
 };
+const revoked = new Set();
+const RECHECK_MS = 200;
 const sessions = [];
 let panelServer;
 let service;
@@ -42,11 +48,13 @@ test.before(async () => {
             }
             if (req.url.endsWith('/authenticate')) {
                 const account = accounts[body.username];
-                if (account && account.password === body.password) {
+                if (account && account.password === body.password && !revoked.has(account.body.credential)) {
                     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(account.body));
                 } else {
                     res.writeHead(401).end('{}');
                 }
+            } else if (req.url.endsWith('/check')) {
+                res.writeHead(revoked.has(body.credential) ? 401 : 204).end();
             } else {
                 sessions.push(body);
                 res.writeHead(204).end();
@@ -61,6 +69,7 @@ test.before(async () => {
         port: 0,
         bind: '127.0.0.1',
         hostKey: path.join(tmp, 'host_key'),
+        recheckMs: RECHECK_MS,
     });
     port = (await service.listen()).port;
 });
@@ -174,6 +183,33 @@ test('per file size, file count and total size limits are enforced', async () =>
     const files = fs.readdirSync(path.join(storage, UUID_A, 'work')).length;
     assert.ok(files <= limits.max_files, `at most ${limits.max_files} files, found ${files}`);
     client.end();
+});
+
+test('concurrent sessions on one template share its quota', async () => {
+    const a = await connect('quota', 'quota-pass');
+    const b = await connect('quota', 'quota-pass');
+    for (const [name, { sftp }] of [['a', a], ['b', b]]) {
+        for (let i = 0; i < 3; i++) {
+            await call((cb) => sftp.writeFile(`${name}${i}.bin`, Buffer.alloc(1000), cb)).catch(() => {});
+        }
+    }
+    const dir = path.join(storage, UUID_C, 'work');
+    const names = fs.readdirSync(dir);
+    const bytes = names.reduce((sum, n) => sum + fs.statSync(path.join(dir, n)).size, 0);
+    assert.ok(bytes <= limits.max_total_bytes, `at most ${limits.max_total_bytes} bytes across both sessions, found ${bytes}`);
+    assert.ok(names.length <= limits.max_files, `at most ${limits.max_files} files across both sessions, found ${names.length}`);
+    a.client.end();
+    b.client.end();
+});
+
+test('an open session ends once its credential is revoked', async () => {
+    const { client, sftp } = await connect('revoked', 'revoked-pass');
+    await call((cb) => sftp.writeFile('before.txt', 'x', cb));
+    const closed = new Promise((resolve) => client.once('close', () => resolve(true)));
+    revoked.add(4);
+    const ended = await Promise.race([closed, new Promise((r) => setTimeout(() => r(false), RECHECK_MS * 10))]);
+    assert.ok(ended, 'the daemon closes the connection after the next check');
+    await assert.rejects(connect('revoked', 'revoked-pass'), undefined, 'a fresh login is refused too');
 });
 
 test('shell and exec requests are refused', async () => {

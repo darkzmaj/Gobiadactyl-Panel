@@ -29,6 +29,8 @@ const defaults = () => ({
     port: Number(process.env.SFTP_PORT || 2223),
     bind: process.env.SFTP_BIND || '0.0.0.0',
     hostKey: process.env.SFTP_HOST_KEY || path.join(process.cwd(), 'host_ed25519'),
+    // How often an open session asks the Panel whether its credential is still active (revoked or expired ends it).
+    recheckMs: 60 * 1000,
 });
 
 const loadHostKey = (file) => {
@@ -46,6 +48,8 @@ function createService(options = {}) {
     const config = { ...defaults(), ...options };
     const failures = new Map(); // ip -> [timestamps]
     const perIp = new Map();
+    // template uuid -> { usage, sessions }: every session on a template shares one quota counter.
+    const templates = new Map();
     let connections = 0;
 
     const panel = async (endpoint, body) => {
@@ -80,6 +84,8 @@ function createService(options = {}) {
         let grant = null;
         let jail = null;
         let usage = { bytes: 0, files: 0 };
+        let recheck = null;
+        let closed = false;
         const stats = { changed: new Set(), bytes: 0 };
         let idle = setTimeout(() => client.end(), IDLE_MS);
         idle.unref();
@@ -96,11 +102,18 @@ function createService(options = {}) {
             try {
                 const result = await panel('authenticate', { username: ctx.username, password: ctx.password, ip });
                 if (!result || !UUID.test(result.template || '')) throw new Error('rejected');
+                if (closed) return; // the client left while the Panel answered; do not take a quota slot
                 const root = path.join(config.storage, result.template, 'work');
                 if (!fs.existsSync(root)) fs.mkdirSync(root, { recursive: true, mode: 0o750 });
                 jail = new Jail(root);
                 grant = result;
-                usage = jail.usage();
+                let shared = templates.get(grant.template);
+                if (!shared) templates.set(grant.template, (shared = { usage: jail.usage(), sessions: 0 }));
+                shared.sessions++;
+                usage = shared.usage;
+                // A non-OK answer means revoked or expired; a network error keeps the session until the next check.
+                recheck = setInterval(() => panel('check', { credential: grant.credential }).then((ok) => ok || client.end(), () => {}), config.recheckMs);
+                recheck.unref();
                 ctx.accept();
             } catch (e) {
                 const list = failures.get(ip) || [];
@@ -125,9 +138,13 @@ function createService(options = {}) {
 
         client.on('close', () => {
             clearTimeout(idle);
+            clearInterval(recheck);
+            closed = true;
             connections--;
             perIp.set(ip, Math.max(0, (perIp.get(ip) || 1) - 1));
             if (grant) {
+                const shared = templates.get(grant.template);
+                if (shared && --shared.sessions <= 0) templates.delete(grant.template);
                 panel('session', { credential: grant.credential, files_changed: stats.changed.size, bytes_written: stats.bytes, ip }).catch(() => {});
             }
         });

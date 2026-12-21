@@ -15,7 +15,7 @@ Service side environment:
 | `SFTP_PORT` / `SFTP_BIND` | Listen address, default `2223` / `0.0.0.0` |
 | `SFTP_HOST_KEY` | Ed25519 host key path, generated if missing |
 
-Internal endpoints used: `POST /extensions/gobia-templates/internal/sftp/{authenticate,session}`.
+Internal endpoints used: `POST /extensions/gobia-templates/internal/sftp/{authenticate,check,session}`. Open sessions call `check` every minute and are closed once their credential is revoked or expired.
 
 ```
 npm ci --omit=dev && node server.js
