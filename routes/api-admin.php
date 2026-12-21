@@ -133,9 +133,12 @@ Route::prefix('/users')->name('api.admin.users')->group(function (): void {
     Route::get('/external/{external_id}', UserExternalController::class)->name('.external');
     Route::get('/{user:id}', [UserController::class, 'show'])->name('.view');
 
-    Route::post('/', [UserController::class, 'store'])->name('.store');
-    Route::post('/{user:id}/disable-2fa', DisableTwoFactorController::class)->name('.disable-2fa');
-    Route::put('/{user:id}', [UserController::class, 'update'])->name('.update');
+    // Setting passwords, emails, root_admin or removing 2FA mints login credentials, so an API key must not do it.
+    Route::middleware(RequireSessionAuthentication::class)->group(function (): void {
+        Route::post('/', [UserController::class, 'store'])->name('.store');
+        Route::post('/{user:id}/disable-2fa', DisableTwoFactorController::class)->name('.disable-2fa');
+        Route::put('/{user:id}', [UserController::class, 'update'])->name('.update');
+    });
     Route::post('/{user:id}/avatar', [UserController::class, 'updateAvatar'])->name('.avatar.update');
     Route::delete('/{user:id}/avatar', [UserController::class, 'deleteAvatar'])->name('.avatar.delete');
 

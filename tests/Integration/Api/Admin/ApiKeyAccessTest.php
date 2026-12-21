@@ -55,6 +55,26 @@ test('a root administrator account key cannot install extensions', function (): 
         ->assertJsonPath('errors.0.code', 'AccessDeniedHttpException')
         ->assertJsonPath('errors.0.detail', 'This action can only be performed from an authenticated panel session, not with an API key.');
 });
+test('a root administrator account key cannot create or change login credentials', function (): void {
+    $admin = User::factory()->create(['root_admin' => true]);
+    $target = User::factory()->create(['root_admin' => true, 'use_totp' => true]);
+    $password = $target->password;
+    withKey(ApiKey::factory()->create(['user_id' => $admin->id, 'key_type' => ApiKey::TYPE_ACCOUNT]));
+
+    $denied = 'This action can only be performed from an authenticated panel session, not with an API key.';
+    $this->postJson('/api/admin/users', ['email' => 'probe@example.test', 'username' => 'probe', 'first_name' => 'p', 'last_name' => 'p', 'password' => 'Str0ng-Passw0rd!', 'root_admin' => true])
+        ->assertForbidden()->assertJsonPath('errors.0.detail', $denied);
+    $this->putJson("/api/admin/users/{$target->id}", ['email' => 'probe@example.test', 'username' => $target->username, 'first_name' => 'p', 'last_name' => 'p', 'password' => 'Str0ng-Passw0rd!'])
+        ->assertForbidden()->assertJsonPath('errors.0.detail', $denied);
+    $this->postJson("/api/admin/users/{$target->id}/disable-2fa")
+        ->assertForbidden()->assertJsonPath('errors.0.detail', $denied);
+
+    expect(User::query()->where('username', 'probe')->exists())->toBeFalse();
+    $target->refresh();
+    expect($target->password)->toBe($password)
+        ->and($target->email)->not->toBe('probe@example.test')
+        ->and($target->use_totp)->toBeTrue();
+});
 test('a root administrator account key cannot read node secrets', function (): void {
     $admin = User::factory()->create(['root_admin' => true]);
     $node = Node::factory()->for(Location::factory())->create();

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Laravel\Sanctum\TransientToken;
 use Pterodactyl\Contracts\Users\UpdatesUsers;
 use Pterodactyl\Extensions\Fields;
 use Pterodactyl\Http\Requests\Concerns\ValidatesExtensionFields;
@@ -385,7 +386,7 @@ test('a user an extension does not authorize can neither send nor see its values
         ->assertJsonMissingPath('attributes.extensions.locked');
     expect($this->app->make(ExtensionFields::class)->forms())->toBe([]);
 
-    $this->actingAs(User::factory()->create(['root_admin' => true, 'email' => 'billing@example.test']));
+    $this->actingAs(User::factory()->create(['root_admin' => true, 'email' => 'billing@example.test'])->withAccessToken(new TransientToken()));
     $this->putJson(route('api.admin.users.update', ['user' => $user->id]), userPayload($user, ['extensions' => ['locked' => ['tier' => 'gold']]]))
         ->assertOk()
         ->assertJsonPath('attributes.extensions.locked.tier', 'gold');
@@ -563,7 +564,7 @@ test('creating a model runs the rules of every extension the signed-in user may 
         ->assertCreated()
         ->assertJsonPath('attributes.extensions', ['billing' => ['plan' => 'free', 'invoice_email' => null]]);
 
-    $this->actingAs(User::factory()->create(['root_admin' => true, 'email' => 'billing@example.test']));
+    $this->actingAs(User::factory()->create(['root_admin' => true, 'email' => 'billing@example.test'])->withAccessToken(new TransientToken()));
     $this->postJson(route('api.admin.users.store'), [...$payload, 'email' => 'other@example.test', 'username' => 'other', 'extensions' => ['billing' => ['plan' => 'free']]])
         ->assertUnprocessable()
         ->assertJsonPath('errors.0.meta.source_field', 'extensions.locked.tier');
